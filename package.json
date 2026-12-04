@@ -1,0 +1,14 @@
+{
+  "name": "baymarin-website",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/model.test.cjs tests/source.test.cjs",
+    "test:integration": "node --test tests/studio.test.cjs",
+    "test:browser": "node --test tests/browser.test.cjs"
+  },
+  "devDependencies": {
+    "firebase-tools": "15.38.1",
+    "playwright": "1.65.2"
+  }
+}

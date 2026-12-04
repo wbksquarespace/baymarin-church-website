@@ -1,42 +1,74 @@
-
-name: Deploy BayMarin to Firebase Hosting
+name: Verify BayMarin and deploy Firebase previews
 
 on:
+  pull_request:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  deploy:
-    name: Deploy Website
+  verify:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 12
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Authenticate with Google Cloud
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_BAY_MARIN_CHURCH_WEBSITE }}'
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '22'
-
-      - name: Install Firebase CLI
-        run: npm install --global firebase-tools
-
-      - name: Install approved BayMarin building photograph
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm ci --prefix functions
+      - run: npm test
+      - name: Select Chromium for browser tests
         run: |
-          test -s 'assets/BayMarin Community Church Sign.png'
-          mkdir -p BayMarin_Firebase_Master_V36/public/assets
-          cp 'assets/BayMarin Community Church Sign.png' 'BayMarin_Firebase_Master_V36/public/assets/baymarin-church-sign.png'
-
-      - name: Deploy to Firebase Hosting
-        run: firebase deploy --only hosting --project bay-marin-church-website --non-interactive
+          browser="$(command -v chromium || command -v google-chrome || true)"
+          if [ -n "$browser" ]; then
+            echo "BAYMARIN_CHROMIUM_PATH=$browser" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Test with Firebase emulators
+        env:
+          BAYMARIN_EMULATOR_MAIL: 'true'
+        run: npx firebase emulators:exec --only auth,firestore,storage,functions,hosting --project demo-baymarin "npm run test:integration && npm run test:browser"
+  preview:
+    needs: verify
+    if: vars.FIREBASE_PREVIEW_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: firebase-preview
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: firebase-preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      PREVIEW_PROJECT: ${{ vars.FIREBASE_PREVIEW_PROJECT_ID }}
+      PREVIEW_SITE: ${{ vars.FIREBASE_PREVIEW_SITE }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Check preview target
+        run: |
+          test -n "$PREVIEW_PROJECT"
+          test -n "$PREVIEW_SITE"
+          test "$PREVIEW_PROJECT" != bay-marin-church-website
+          test "$PREVIEW_SITE" != bay-marin-church-website
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Create configuration for the designated preview site
+        run: node -e 'const fs = require("node:fs"); const c = require("./firebase.json"); c.hosting.site = process.env.PREVIEW_SITE; fs.writeFileSync("firebase.preview.json", JSON.stringify(c));'
+      - run: npx firebase hosting:channel:deploy "pr-$PR_NUMBER" --project "$PREVIEW_PROJECT" --config firebase.preview.json --expires 7d --non-interactive

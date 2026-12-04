@@ -214,9 +214,13 @@ async function initializePublicContent() {
     response = await result.json();
     if (!Array.isArray(response.items)) return;
   } catch { return; }
-  function display(root, type, heading) {
-    if (!root || root.querySelector('[data-studio-content]')) return;
-    const records = response.items.filter(item => item.type === type);
+  function display(root, page, type, heading) {
+    if (!page || root.querySelector(`[data-studio-content="${type}"]`)) return;
+    const records = response.items.filter(item => {
+      if (item.type !== type) return false;
+      if (item.page) return item.page === page;
+      return type === 'announcement' ? page === 'home' : ['events', 'groups'].includes(page);
+    });
     if (!records.length) return;
     const section = document.createElement('section');
     section.className = 'bm-public-list';
@@ -242,7 +246,7 @@ async function initializePublicContent() {
       if (item.registrationUrl) {
         const link = document.createElement('a');
         link.href = item.registrationUrl;
-        link.textContent = 'Event information and registration';
+        link.textContent = type === 'event' ? 'Event information and registration' : 'Learn more';
         row.append(link);
       }
       section.append(row);
@@ -251,13 +255,13 @@ async function initializePublicContent() {
     const sharedItem = document.getElementById(location.hash.slice(1));
     if (sharedItem && section.contains(sharedItem)) sharedItem.scrollIntoView();
   }
-  display(home, 'announcement', 'Announcements');
-  function events() {
-    const title = document.getElementById('pageTitle')?.textContent;
-    if (title === 'Events & Calendar') display(internal, 'event', 'Upcoming BayMarin events');
-    if (title === 'Community Groups') display(internal, 'event', 'Upcoming BayMarin events');
+  function displayPage(root, page) {
+    display(root, page, 'announcement', 'Announcements');
+    display(root, page, 'event', 'Upcoming BayMarin events');
   }
-  new MutationObserver(events).observe(internal, { childList: true });
-  events();
+  displayPage(home, 'home');
+  const displayInternalPage = () => displayPage(internal, internal.dataset.page);
+  new MutationObserver(displayInternalPage).observe(internal, { childList: true });
+  displayInternalPage();
 }
 initializePublicContent();

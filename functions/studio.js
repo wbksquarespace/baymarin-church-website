@@ -377,13 +377,23 @@ async function publishPending(ref, settings, verify) {
   const record = request.data();
   if (record?.status !== 'verifying' || !item.exists) return;
   const origin = publicOrigin(settings);
-  const link = origin + (record.type === 'event' ? '/?page=events' : '/') + '#studio-' + ref.id;
   const itemData = item.data();
-  if (!await verify(origin, root.id, ref.id, itemData)) return;
+  const page = itemData.page || (record.type === 'event' ? 'events' : 'home');
+  const url = new URL('/', origin);
+  if (page !== 'home') url.searchParams.set('page', page);
+  url.hash = 'studio-' + ref.id;
+  const link = url.href;
+  const expired = itemData.expiresAt && itemData.expiresAt <= clock();
+  if (!expired && !await verify(origin, root.id, ref.id, itemData)) return;
   await db().runTransaction(async tx => {
     const [latest, stored] = await Promise.all([tx.get(ref), tx.get(publication)]);
     if (latest.data()?.status !== 'verifying' || stored.data()?.publishedVersion !== itemData.publishedVersion) return;
     const now = clock();
+    if (itemData.expiresAt && itemData.expiresAt <= now) {
+      tx.update(ref, { auditDue: false, status: 'declined', updatedAt: now });
+      note(tx, ref, null, 'declined', 'The approved content expired before public availability could be verified.');
+      return;
+    }
     tx.update(ref, { auditDue: false, status: 'completed', updatedAt: now, publishedLink: link });
     note(tx, ref, null, 'completed', 'Verified on the public website.');
     queue(tx, root, record, 'Your website update is live', 'Your approved update was published and is available on the ' + (settings.name || 'organization') + ' website.', link, ref.id + '-' + itemData.publishedVersion);
@@ -396,7 +406,7 @@ async function verifyPublic(origin, key, requestId, item) {
     if (!response.ok) return false;
     const body = await response.json();
     return body.items.some(row => row.id === requestId && row.title === item.title && row.description === item.description &&
-      row.ministry === item.ministry && row.type === item.type && row.registrationUrl === item.registrationUrl && row.start === item.start && row.end === item.end && row.location === item.location);
+      row.page === item.page && row.ministry === item.ministry && row.type === item.type && row.registrationUrl === item.registrationUrl && row.start === item.start && row.end === item.end && row.location === item.location);
   } catch (error) {
     console.error('Public verification failed', error.name);
     return false;

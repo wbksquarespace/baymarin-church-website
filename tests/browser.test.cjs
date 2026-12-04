@@ -52,6 +52,25 @@ test('public routes remain usable across phone, tablet and desktop layouts', { t
   assert.equal(await page.locator('#pageTitle').textContent(), 'Starting Point');
 }));
 
+test('approved updates appear on their selected page and legacy updates stay discoverable', { timeout: 30000 }, () => browserTest(async browser => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
+  await page.route('**/api/studio/public', route => route.fulfill({ json: { items: [
+    { id: 'family-night', type: 'event', page: 'kids', title: 'Family Night', description: 'Games and dinner.' },
+    { id: 'family-news', type: 'announcement', page: 'kids', title: 'Family News', description: 'This week in family ministry.' },
+    { id: 'community-night', type: 'event', title: 'Community Night', description: 'An existing public event.' },
+    { id: 'welcome', type: 'announcement', title: 'Welcome', description: 'An existing home announcement.' }
+  ] } }));
+  await page.goto(origin + '/?page=kids#studio-family-night', { waitUntil: 'domcontentloaded' });
+  await page.locator('#studio-family-night').waitFor();
+  await page.locator('#studio-family-news').waitFor();
+  assert.equal(await page.locator('#studio-community-night').count(), 0);
+  await page.evaluate(() => window.baymarinNavigate('groups'));
+  await page.locator('#studio-community-night').waitFor();
+  assert.equal(await page.locator('#studio-family-night').count(), 0);
+  await page.evaluate(() => window.baymarinNavigate('home'));
+  await page.locator('#studio-welcome').waitFor();
+}));
+
 test('native registration submits its fields without leaving BayMarin', { timeout: 30000 }, () => browserTest(async browser => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
   let sent;

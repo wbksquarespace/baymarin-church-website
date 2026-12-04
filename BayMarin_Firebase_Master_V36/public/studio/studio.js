@@ -239,7 +239,10 @@ function reviewForm(record) {
     proposal.hidden = !selected;
     form.elements.publishAt.closest('label').hidden = !selected;
     form.elements.expiresAt.closest('label').hidden = !selected;
-    preview.replaceChildren(...(selected ? [proposalPreview(draft(Object.fromEntries(new FormData(form))), 'Proposed website content')] : []));
+    preview.replaceChildren(...(selected ? [
+      el('p', 'Website page: ' + record.location),
+      proposalPreview(draft(Object.fromEntries(new FormData(form))), 'Proposed website content')
+    ] : []));
   }
   form.addEventListener('input', syncPreview);
   syncPreview();

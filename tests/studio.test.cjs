@@ -88,7 +88,7 @@ test('upload validation, attachment access, clarification, approval, verificatio
   assert.match(await authorizedFile.text(), /%PDF/);
   await expect(await api('file', outsider, { query: { file } }), 403);
   const reqId = randomUUID();
-  const data = { id: reqId, type: 'event', details: 'Add a ministry event.', location: 'Events',
+  const data = { id: reqId, type: 'event', details: 'Add a ministry event.', location: 'Children and Youth',
     email: ministry.email, files: [file], proposal: { title: 'Youth gathering' } };
   await expect(await api('request', ministry, { data: { ...data, email: outsider.email } }), 400);
   const response = await expect(await api('request', ministry, { data }), 200);
@@ -113,16 +113,42 @@ test('upload validation, attachment access, clarification, approval, verificatio
   assert.ok(!sent.some(mail => mail.record.title === 'Your website update is live'));
   const item = (await expect(await api('public'), 200)).items[0];
   assert.equal(item.title, 'Youth gathering');
+  assert.equal(item.page, 'kids');
   assert.equal(item.email, undefined);
   await processStudio(sender);
   const completed = await expect(await api('request', ministry, { query: { id: reqId } }), 200);
   assert.equal(completed.status, 'completed');
-  assert.match(completed.publishedLink, /studio-/);
+  assert.equal(new URL(completed.publishedLink).searchParams.get('page'), 'kids');
+  assert.equal(new URL(completed.publishedLink).hash, '#studio-' + reqId);
   assert.equal(sent.filter(mail => mail.record.title === 'Your website update is live').length, 1);
   await processStudio(sender);
   assert.equal(sent.filter(mail => mail.record.title === 'Your website update is live').length, 1);
   await expect(await api('review', operator, { data: { id: reqId, action: 'rollback' } }), 200);
   assert.deepEqual((await expect(await api('public'), 200)).items, []);
+});
+
+test('expired content leaves the verification queue without a completion notification', async () => {
+  const reqId = randomUUID();
+  const proposal = { title: 'Temporary announcement', description: 'A short notice.' };
+  await expect(await api('request', ministry, { data: {
+    id: reqId, type: 'announcement', details: 'Post a temporary announcement.', location: 'Home', proposal
+  } }), 200);
+  await expect(await api('review', operator, { data: { id: reqId, action: 'schedule', proposal } }), 200);
+  const sent = [];
+  const sender = async record => { sent.push(record); return true; };
+  await processStudio(sender, async () => false);
+  await workspace.collection('published').doc(reqId).update({ expiresAt: '2000-01-01T00:00:00.000Z' });
+  const attempted = [];
+  await processStudio(sender, async (_origin, _tenant, id) => {
+    attempted.push(id);
+    return false;
+  });
+  assert.ok(!attempted.includes(reqId));
+  const record = await expect(await api('request', ministry, { query: { id: reqId } }), 200);
+  assert.equal(record.status, 'declined');
+  assert.ok(record.timeline.some(item => /expired before public availability/.test(item.message)));
+  assert.deepEqual((await expect(await api('public'), 200)).items, []);
+  assert.ok(!sent.some(mail => mail.title === 'Your website update is live'));
 });
 
 test('starting point validation and a rendered sermon share page', async () => {

@@ -7,9 +7,12 @@ const STATUS = Object.freeze({
   scheduled: 'Scheduled', development: 'In Development', publishing: 'Publishing',
   verifying: 'Verifying', completed: 'Completed', declined: 'Unable to Complete'
 });
-const LOCATIONS = ['Home', 'Sundays', 'Starting Point', 'Membership', 'About Us',
-  'Children and Youth', 'Community Groups', 'Messages', 'Events', 'Care and Prayer', 'Serving',
-  'Contact', 'Giving', "I'm not sure — help me find the right location."];
+const PUBLIC_PAGES = new Map([
+  ['Home', 'home'], ['Sundays', 'new'], ['Starting Point', 'starting-point'], ['Membership', 'membership'],
+  ['About Us', 'about'], ['Children and Youth', 'kids'], ['Community Groups', 'groups'], ['Messages', 'messages'],
+  ['Events', 'events'], ['Care and Prayer', 'prayer'], ['Serving', 'serve'], ['Contact', 'contact'], ['Giving', 'give']
+]);
+const LOCATIONS = [...PUBLIC_PAGES.keys(), "I'm not sure — help me find the right location."];
 
 function fail(code, message) {
   throw Object.assign(new Error(message), { code });
@@ -103,7 +106,8 @@ function publishedContent(record, input, now = new Date().toISOString()) {
   const expiresAt = date(input.expiresAt) ?? (record.type === 'event' ? data.end : null);
   if (expiresAt && (expiresAt <= publishAt || expiresAt <= now)) fail(400, 'Expiration must follow publication and be in the future.');
   if (record.type === 'event' && data.end <= now) fail(400, 'This event has already ended.');
-  return { ...data, type: record.type, publishAt, expiresAt };
+  const page = PUBLIC_PAGES.get(record.location) || (record.type === 'event' ? 'events' : 'home');
+  return { ...data, type: record.type, page, publishAt, expiresAt };
 }
 const fileFormats = {
   'image/jpeg': { extensions: ['jpg', 'jpeg'], check: b => b.subarray(0, 3).equals(Buffer.from([255, 216, 255])) },
@@ -127,8 +131,8 @@ function attachment(name, mime, data) {
 }
 function publicItem(record, now) {
   if (!record?.publishAt || record.publishAt > now || (record.expiresAt && record.expiresAt <= now)) return null;
-  const { id, type, title, description, ministry, start, end, location, registrationUrl } = record;
-  return { id, type, title, description, ministry, start, end, location, registrationUrl };
+  const { id, type, title, description, ministry, start, end, location, registrationUrl, page } = record;
+  return { id, type, title, description, ministry, start, end, location, registrationUrl, page };
 }
 
 module.exports = { STATUS, LOCATIONS, fail, text, email, id, date, httpsUrl, analyze, missing, proposal, publishedContent, attachment, publicItem };

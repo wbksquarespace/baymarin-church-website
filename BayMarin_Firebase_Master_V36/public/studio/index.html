@@ -16,13 +16,33 @@
   </header>
   <main>
     <p id="status" role="status"></p>
-    <section id="login">
+    <p id="auth-preview" class="auth-notice" hidden>This preview shows the account screens. Use the deployed Studio to sign in or request an email.</p>
+    <section id="login" aria-labelledby="login-title">
       <h1 id="login-title">Sign in to Website Studio</h1>
+      <p>Use the email address on your BayMarin staff invitation.</p>
       <form id="login-form">
         <label>Email address <input type="email" name="email" autocomplete="username" required></label>
         <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
         <label class="check"><input name="remember" type="checkbox"> Remember me</label>
-        <div class="actions"><button type="submit">Sign in</button><button type="button" id="recover" class="secondary">Reset password</button><button type="button" id="google" class="secondary">Sign in with Google</button></div>
+        <div class="actions">
+          <button type="submit" data-auth-action disabled>Sign in</button>
+          <button type="button" id="google" class="secondary" data-auth-action disabled>Sign in with Google</button>
+        </div>
+      </form>
+      <div class="actions auth-options">
+        <button type="button" id="account-setup" class="secondary">Set up an account</button>
+        <button type="button" id="recover" class="secondary">Forgot password?</button>
+      </div>
+    </section>
+    <section id="account-access" aria-labelledby="account-access-title" hidden>
+      <h1 id="account-access-title" tabindex="-1">Set up your account</h1>
+      <p id="account-access-details"></p>
+      <form id="account-access-form">
+        <label>Email address <input type="email" name="email" autocomplete="email" required></label>
+        <div class="actions">
+          <button type="submit" data-auth-action disabled>Send setup link</button>
+          <button type="button" id="back-to-sign-in" class="secondary">Back to sign in</button>
+        </div>
       </form>
     </section>
     <section id="verify" hidden>

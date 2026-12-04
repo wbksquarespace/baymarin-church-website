@@ -14,6 +14,21 @@ let tab = 'dashboard';
 let key = 'baymarin';
 let view = 0;
 const query = new URLSearchParams(location.search);
+const accountAccess = {
+  setup: {
+    title: 'Set up your account',
+    details: 'Use the email address on your staff invitation. We’ll email you a link to choose a password. You can also sign in with Google using that email address.',
+    button: 'Send setup link',
+    confirmation: 'If your account is ready to set up, a link will arrive in your inbox. If you still need an invitation, contact your BayMarin Studio administrator.'
+  },
+  reset: {
+    title: 'Reset your password',
+    details: 'Enter the email address you use to sign in. We’ll email you a password reset link.',
+    button: 'Send reset link',
+    confirmation: 'If an account uses this email address, a reset link will arrive in your inbox.'
+  }
+};
+let accessMode = Object.hasOwn(accountAccess, query.get('access')) ? query.get('access') : null;
 const statuses = {
   received: 'Received', reviewing: 'Reviewing Request', additional: 'Additional Information Needed',
   preparing: 'Preparing Proposed Update', approval: 'Awaiting BGM Approval', approved: 'Approved',
@@ -475,7 +490,8 @@ async function show(next, id) {
 }
 async function session(user) {
   $('signout').hidden = !user;
-  $('login').hidden = !!user;
+  $('login').hidden = !!user || !!accessMode;
+  $('account-access').hidden = !!user || !accessMode;
   $('verify').hidden = !user || user.emailVerified;
   $('workspace').hidden = true;
   if (!user?.emailVerified) return;
@@ -492,16 +508,46 @@ async function session(user) {
   const request = query.get('request');
   await show(request ? 'history' : path.startsWith('/updates') ? 'update' : adminRoutes[path.split('/')[2]] || 'dashboard', request);
 }
+const login = $('login-form');
+const access = $('account-access-form');
+
+function showAccountAccess(mode, focus = true) {
+  accessMode = mode;
+  status();
+  $('login').hidden = !!mode;
+  $('account-access').hidden = !mode;
+  if (!mode) {
+    if (access.elements.email.value) login.elements.email.value = access.elements.email.value;
+    if (focus) login.elements.email.focus();
+    return;
+  }
+  const options = accountAccess[mode];
+  $('account-access-title').textContent = options.title;
+  $('account-access-details').textContent = options.details;
+  access.querySelector('[type=submit]').textContent = options.button;
+  if (login.elements.email.value) access.elements.email.value = login.elements.email.value;
+  login.elements.password.value = '';
+  if (focus) $('account-access-title').focus();
+}
+
+$('account-setup').onclick = () => showAccountAccess('setup');
+$('recover').onclick = () => showAccountAccess('reset');
+$('back-to-sign-in').onclick = () => showAccountAccess(null);
+if (accessMode) showAccountAccess(accessMode, false);
+
 async function initialize() {
   const response = await fetch('/__/firebase/init.json', { cache: 'no-store' });
   if (!response.ok) throw new Error('Firebase sign-in configuration is unavailable.');
   const config = await response.json();
-  auth = getAuth(initializeApp(config));
-  if (['localhost', '127.0.0.1'].includes(location.hostname) && config.projectId.startsWith('demo-')) {
-    connectAuthEmulator(auth, 'http://' + location.hostname + ':9099');
+  const demo = config.projectId.startsWith('demo-');
+  if (demo && !['localhost', '127.0.0.1'].includes(location.hostname)) {
+    $('auth-preview').hidden = false;
+    for (const input of document.querySelectorAll('#login-form input, #account-access-form input')) input.disabled = true;
+    return;
   }
+  auth = getAuth(initializeApp(config));
+  if (demo) connectAuthEmulator(auth, 'http://' + location.hostname + ':9099');
   onAuthStateChanged(auth, user => busy(null, () => session(user)));
-  const login = $('login-form');
   const persistence = () => setPersistence(auth, login.elements.remember.checked ? browserLocalPersistence : browserSessionPersistence);
   login.onsubmit = event => {
     event.preventDefault();
@@ -515,12 +561,20 @@ async function initialize() {
     await persistence();
     await signInWithPopup(auth, new GoogleAuthProvider());
   });
-  $('recover').onclick = () => busy($('recover'), async () => {
-    if (!login.elements.email.reportValidity()) return;
-    try { await sendPasswordResetEmail(auth, login.elements.email.value); }
-    catch (error) { if (error.code !== 'auth/user-not-found') throw error; }
-    status('If this email has an account, you’ll receive a password reset link.');
-  });
+  access.onsubmit = event => {
+    event.preventDefault();
+    const mode = accessMode;
+    busy(event.submitter, async () => {
+      try { await sendPasswordResetEmail(auth, access.elements.email.value.trim()); }
+      catch (error) {
+        if (error.code !== 'auth/user-not-found') {
+          throw new Error('We couldn’t send the link. Please try again shortly.');
+        }
+      }
+      if (accessMode === mode) status(accountAccess[mode].confirmation);
+    });
+  };
+  for (const control of document.querySelectorAll('[data-auth-action]')) control.disabled = false;
   $('send-verification').onclick = () => busy($('send-verification'), async () => {
     await sendEmailVerification(auth.currentUser);
     status('Check your inbox for a verification link.');

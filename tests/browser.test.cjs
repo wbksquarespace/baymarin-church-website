@@ -127,7 +127,7 @@ test('the welcome video loads actual media metadata', { timeout: 30000 }, () => 
   assert.ok(await page.locator('#bmWelcomeVideo').evaluate(video => video.duration > 0));
 }));
 
-test('invited staff sign in and submit from the responsive leader portal', { timeout: 60000 }, () => browserTest(async browser => {
+test('invited staff set up and reset their password, sign in with email or Google, and submit an update', { timeout: 60000 }, () => browserTest(async browser => {
   process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
   process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8180';
   const firebase = require('node:module').createRequire(require.resolve('../functions/package.json'));
@@ -137,13 +137,40 @@ test('invited staff sign in and submit from the responsive leader portal', { tim
   initializeApp({ projectId: 'demo-baymarin' });
   const email = 'browser-' + randomUUID() + '@example.test';
   const password = 'test-emulator-only-9!';
-  const user = await getAuth().createUser({ email, password, emailVerified: true });
+  const user = await getAuth().createUser({ email, password: randomUUID(), emailVerified: true });
   const tenant = getFirestore().doc('studio_tenants/baymarin');
   await tenant.set({ active: true, name: 'BayMarin', publicUrl: origin });
   await tenant.collection('members').doc(user.uid).set({ email, active: true, name: 'Test Staff', role: 'ministry' });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
+  const authOrigin = 'http://127.0.0.1:9099';
+  async function changePassword(newPassword) {
+    const response = await fetch(authOrigin + '/emulator/v1/projects/demo-baymarin/oobCodes');
+    assert.equal(response.status, 200);
+    const { oobCodes } = await response.json();
+    const { oobCode } = oobCodes.find(code => code.email === email && code.requestType === 'PASSWORD_RESET');
+    const reset = await fetch(authOrigin + '/identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=fake-api-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ oobCode, newPassword })
+    });
+    assert.equal(reset.status, 200);
+  }
   await page.goto(origin + '/updates', { waitUntil: 'domcontentloaded' });
-  await page.getByLabel('Email address').fill(email);
+  assert.ok(await page.getByRole('button', { name: 'Sign in with Google' }).isVisible());
+  await page.getByRole('button', { name: 'Set up an account' }).click();
+  await page.getByRole('heading', { name: 'Set up your account' }).waitFor();
+  await page.getByRole('textbox', { name: 'Email address', exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Send setup link' }).click();
+  await page.getByText('If your account is ready to set up', { exact: false }).waitFor();
+  await changePassword('test-emulator-initial-3!');
+  await page.getByRole('button', { name: 'Back to sign in' }).click();
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await page.getByRole('heading', { name: 'Reset your password' }).waitFor();
+  assert.equal(await page.getByRole('textbox', { name: 'Email address', exact: true }).inputValue(), email);
+  await page.getByRole('button', { name: 'Send reset link' }).click();
+  await page.getByText('If an account uses this email address', { exact: false }).waitFor();
+  await changePassword(password);
+  await page.getByRole('button', { name: 'Back to sign in' }).click();
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByRole('heading', { name: 'Tell us what you need' }).waitFor({ timeout: 20000 });
@@ -152,4 +179,14 @@ test('invited staff sign in and submit from the responsive leader portal', { tim
   await page.getByText('Your request was received.').waitFor();
   await page.getByText('Awaiting BGM Approval', { exact: false }).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  const [google] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.getByRole('button', { name: 'Sign in with Google' }).click()
+  ]);
+  await google.getByRole('button', { name: /add new account/i }).click();
+  await google.getByLabel('Email', { exact: true }).fill(email);
+  await google.getByRole('button', { name: 'Sign in with Google.com' }).click();
+  await page.getByRole('heading', { name: 'Tell us what you need' }).waitFor({ timeout: 20000 });
 }));

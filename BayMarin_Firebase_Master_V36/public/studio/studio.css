@@ -15,7 +15,9 @@ header > span { font-size: .88rem; white-space: nowrap; }
 main { max-width: 72rem; margin: auto; padding: 1rem; }
 h1, h2, h3 { line-height: 1.18; overflow-wrap: anywhere; }
 h1 { font-size: clamp(1.75rem, 4vw, 2.6rem); margin-top: .25rem; }
-#login, #verify { max-width: 32rem; margin: 2rem auto; }
+#login, #account-access, #verify { max-width: 32rem; margin: 2rem auto; }
+.auth-options { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1rem; }
+.auth-notice { max-width: 32rem; margin: 1rem auto; padding: .75rem 1rem; background: #e2ede5; border-radius: .55rem; }
 #workspace > nav { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
 #tabs button, .secondary { background: #e2ede5; color: var(--green); }
 #tabs button[aria-current="true"] { background: var(--green); color: white; }

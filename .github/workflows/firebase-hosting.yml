@@ -12,6 +12,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,7 +26,14 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix functions
       - run: npm test
-      - run: npx playwright install --with-deps chromium
+      - name: Select Chromium for browser tests
+        run: |
+          browser="$(command -v chromium || command -v google-chrome || true)"
+          if [ -n "$browser" ]; then
+            echo "BAYMARIN_CHROMIUM_PATH=$browser" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
       - name: Test with Firebase emulators
         env:
           BAYMARIN_EMULATOR_MAIL: 'true'

@@ -13,6 +13,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy contact form and confirmation email API
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: forms-production
     steps:

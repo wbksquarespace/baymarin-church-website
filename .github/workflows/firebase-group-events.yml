@@ -1,12 +1,14 @@
 name: Deploy BayMarin Group Events API
 
 on:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   deploy-group-events:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: firebase-production
     steps:

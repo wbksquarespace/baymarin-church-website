@@ -34,3 +34,12 @@ test('Firebase handlers export and load without accessing live credentials', () 
     assert.equal(typeof handlers[name], 'function', name);
   }
 });
+
+test('legacy deployment entry points are manual and restricted to main', () => {
+  for (const name of ['deploy-contact-forms.yml', 'deploy-sermon-backend.yml', 'firebase-group-events.yml']) {
+    const workflow = readFileSync(new URL('../.github/workflows/' + name, 'file://' + __filename), 'utf8');
+    assert.match(workflow, /on:\n\s+workflow_dispatch:/, name);
+    assert.doesNotMatch(workflow, /\n {2}push:/, name);
+    assert.match(workflow, /github\.ref == 'refs\/heads\/main'/, name);
+  }
+});

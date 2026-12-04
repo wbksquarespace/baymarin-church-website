@@ -12,7 +12,7 @@ test('all inline public scripts parse and referenced local assets exist', () => 
     for (const [, attributes, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
       if (!/\b(?:type|src)=/.test(attributes)) new Script(code, { filename: path });
     }
-    for (const [, file] of html.matchAll(/(?:src|url\()\s*=?\s*['"]?\/?(assets\/[\w.-]+\.(?:js|css|svg|png|jpe?g|webp|mp4))/gi)) {
+    for (const [, file] of html.matchAll(/(?:src|url\()\s*=?\s*['"]?\/?(assets\/[\w.-]+\.(?:js|css|svg|png|jpe?g|webp|mp4|webm))/gi)) {
       assert.ok(existsSync(new URL(file, root)), file);
     }
   }

@@ -99,7 +99,12 @@ test('the welcome video loads actual media metadata', { timeout: 30000 }, () => 
   const context = await browser.newContext({ viewport: { width: 820, height: 1180 }, ignoreHTTPSErrors: true });
   const page = await context.newPage();
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.querySelector('#bmWelcomeVideo').videoWidth > 0);
+  await page.waitForFunction(() => {
+    const video = document.querySelector('#bmWelcomeVideo');
+    return video.videoWidth > 0 || video.error;
+  }, {}, { timeout: 12000 });
+  const code = await page.locator('#bmWelcomeVideo').evaluate(video => video.error?.code);
+  assert.equal(code, undefined, 'The browser should decode a supported welcome video source.');
   assert.ok(await page.locator('#bmWelcomeVideo').evaluate(video => video.duration > 0));
 }));
 

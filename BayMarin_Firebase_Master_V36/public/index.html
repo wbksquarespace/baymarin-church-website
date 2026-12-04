@@ -906,8 +906,8 @@ new:["Sundays at BayMarin","A place for you this Sunday.",`<div class="bm-sunday
 <h2>New to BayMarin?<br><em>Start Here!</em></h2>
 <p><strong>If you're new to BayMarin, we'd love for you to join us on a Sunday or simply get to know us a little better.</strong> We gather to explore what it means to follow Jesus in real life—through honest questions, meaningful relationships, and a sense that there's room for everyone.</p>
 <p>You don't need to have your faith all figured out. Whether you're curious, skeptical, returning to church, or looking for community, you're welcome to come as you are. Starting Point is a way to begin connecting, at your own pace.</p>
-<a class="pill green bm-sp-cta" href="https://baymarin.churchcenter.com/home" target="_blank" rel="noopener noreferrer">CONNECT THROUGH CHURCH CENTER <span aria-hidden="true">↗</span></a>
-<p class="bm-sp-note">Browse BayMarin's Church Center for current gatherings and ways to connect. No class or RSVP is required to start the conversation.</p>
+<button type="button" class="pill green bm-sp-cta" data-bm-question-open data-bm-form-topic="Starting Point">Sign Up for Starting Point →</button>
+<p class="bm-sp-note">We'd love to get to know you. Share your contact information and our team will be in touch. No account required.</p>
 </div>
 <div class="bm-sp-photo-placeholder bm-sp-real-photo"><img src="assets/IMG_6563.jpeg" alt="BayMarin church community gathered together" loading="eager"></div>
 </section>
@@ -918,7 +918,7 @@ new:["Sundays at BayMarin","A place for you this Sunday.",`<div class="bm-sunday
 <p>There's no single path you have to follow. Here are a few simple ways to get to know the BayMarin community.</p>
 <div class="bm-sp-cards">
 <a class="bm-sp-card" data-baymarin-target="new" role="button" tabindex="0"><span class="bm-sp-numeral">01</span><h3>Join us Sunday</h3><p>Come share a Sunday morning with us at Guzman Hall.</p><span class="bm-sp-arrow">EXPLORE SUNDAYS ↗</span></a>
-<a class="bm-sp-card" href="https://baymarin.churchcenter.com/home" target="_blank" rel="noopener noreferrer"><span class="bm-sp-numeral">02</span><h3>Stay connected</h3><p>Discover current opportunities and ways to connect through Church Center.</p><span class="bm-sp-arrow">CHURCH CENTER ↗</span></a>
+<a class="bm-sp-card" data-bm-question-open data-bm-form-topic="Starting Point" role="button" tabindex="0"><span class="bm-sp-numeral">02</span><h3>Stay connected</h3><p>Let us know you are interested in Starting Point and our team will help you connect.</p><span class="bm-sp-arrow">SIGN UP FOR STARTING POINT →</span></a>
 <a class="bm-sp-card" data-baymarin-target="grow" role="button" tabindex="0"><span class="bm-sp-numeral">03</span><h3>Find community</h3><p>Build relationships and explore what growing together can look like.</p><span class="bm-sp-arrow">GROW ↗</span></a>
 <a class="bm-sp-card" data-baymarin-target="serve" role="button" tabindex="0"><span class="bm-sp-numeral">04</span><h3>Make a difference</h3><p>Learn about opportunities to serve our neighbors and community.</p><span class="bm-sp-arrow">SERVE ↗</span></a>
 </div>
@@ -1115,7 +1115,7 @@ document.getElementById('signupBtn')?.addEventListener('click',async function(){
   if(!modal||!form)return;
   function openQuestion(){previousFocus=document.activeElement;modal.hidden=false;document.body.style.overflow='hidden';status.textContent='';document.getElementById('bmQuestionName').focus();}
   function closeQuestion(){modal.hidden=true;document.body.style.overflow='';if(previousFocus&&previousFocus.isConnected)previousFocus.focus();}
-  document.addEventListener('click',function(e){const button=e.target.closest('[data-bm-question-open]');if(button){e.preventDefault();openQuestion();const topic=button.getAttribute('data-bm-form-topic');const field=document.getElementById('bmQuestionTopic');if(topic&&field){const match=[...field.options].find(o=>o.text.toLowerCase()===topic.toLowerCase());if(match)field.value=match.value;else document.getElementById('bmQuestionBody').value='Regarding: '+topic+'\n';}}if(e.target===modal)closeQuestion();});
+  document.addEventListener('click',function(e){const button=e.target.closest('[data-bm-question-open]');if(button){e.preventDefault();openQuestion();const topic=button.getAttribute('data-bm-form-topic');const field=document.getElementById('bmQuestionTopic');const messageField=document.getElementById('bmQuestionBody');messageField.required=topic!=='Starting Point';messageField.previousElementSibling.textContent=topic==='Starting Point'?'Questions or anything you would like us to know (optional)':'How can we help? *';form.querySelector('.bm-question-submit').textContent=topic==='Starting Point'?'Sign Up for Starting Point':'Submit My Message';if(topic&&field){const match=[...field.options].find(o=>o.text.toLowerCase()===topic.toLowerCase());if(match)field.value=match.value;else document.getElementById('bmQuestionBody').value='Regarding: '+topic+'\n';}}if(e.target===modal)closeQuestion();});
   close.addEventListener('click',closeQuestion);
   document.addEventListener('keydown',function(e){
     if(modal.hidden)return;
@@ -1126,7 +1126,7 @@ document.getElementById('signupBtn')?.addEventListener('click',async function(){
     e.preventDefault();
     if(!form.reportValidity())return;
     const button=form.querySelector('.bm-question-submit');
-    const data=Object.fromEntries(new FormData(form).entries());data.kind='question';
+    const data=Object.fromEntries(new FormData(form).entries());data.kind='question';if(data.topic==='Starting Point'&&!data.message.trim())data.message='I would like to sign up for Starting Point.';
     button.disabled=true;button.textContent='Sending…';
     status.textContent='Sending your message to BayMarin…';
     try{

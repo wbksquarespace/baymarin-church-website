@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>BayMarin Website Studio</title>
+  <link rel="icon" href="/assets/baymarin-tree-green.svg">
+  <link rel="stylesheet" href="/studio/studio.css">
+  <script type="module" src="/studio/studio.js"></script>
+</head>
+<body>
+  <header>
+    <a href="/" class="studio-brand"><img src="/assets/baymarin-tree-white.svg" alt=""><span id="brand">BayMarin Website Studio</span></a>
+    <span>Powered by BGM</span>
+  </header>
+  <main>
+    <p id="status" role="status"></p>
+    <section id="login">
+      <h1 id="login-title">Sign in to Website Studio</h1>
+      <form id="login-form">
+        <label>Email address <input type="email" name="email" autocomplete="username" required></label>
+        <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+        <label class="check"><input name="remember" type="checkbox"> Remember me</label>
+        <div class="actions"><button type="submit">Sign in</button><button type="button" id="recover" class="secondary">Reset password</button><button type="button" id="google" class="secondary">Sign in with Google</button></div>
+      </form>
+    </section>
+    <section id="verify" hidden>
+      <h1>Verify your email</h1>
+      <p>Open the verification link in your inbox, then return here.</p>
+      <div class="actions"><button type="button" id="send-verification">Send verification email</button><button type="button" class="secondary" id="check-verification">I verified my email</button></div>
+    </section>
+    <button type="button" id="signout" class="secondary" hidden>Sign out</button>
+    <div id="workspace" hidden>
+      <label id="tenant-label" hidden>Workspace <select id="tenant"></select></label>
+      <nav id="tabs" aria-label="Website Studio">
+        <button type="button" data-tab="dashboard">Dashboard</button>
+        <button type="button" data-tab="update">Submit an Update</button>
+        <button type="button" data-tab="history">Recent Updates</button>
+        <button type="button" data-tab="sermons">Messages (Sermons)</button>
+        <button type="button" data-tab="events">Events</button>
+        <button type="button" data-tab="media">Media Library</button>
+        <button type="button" data-tab="announcements">Announcements</button>
+        <button type="button" data-tab="account">My Account</button>
+        <button type="button" data-tab="registrations" hidden>Starting Point</button>
+        <button type="button" data-tab="members" hidden>Staff Access</button>
+      </nav>
+      <div id="content"></div>
+    </div>
+  </main>
+  <template id="update-template">
+    <section>
+      <h1>Tell us what you need</h1>
+      <form id="update-form">
+        <div class="pair">
+          <label>Update type <select name="type"><option value="website">Website update</option><option value="event">Event</option><option value="announcement">Announcement</option></select></label>
+          <label>Website location <select name="location" required></select></label>
+        </div>
+        <label>Describe your update <textarea name="details" rows="5" maxlength="6000" required></textarea></label>
+        <div class="actions"><button type="button" class="secondary" data-dictate>Dictate update</button></div>
+        <p class="voice-feedback" role="status"></p>
+        <fieldset id="proposal" hidden></fieldset>
+        <label>Supporting link <input name="supportingUrl" type="url" placeholder="https://"></label>
+        <div class="pair">
+          <label>Desired publication <input name="requestedAt" type="datetime-local"></label>
+          <label>Optional expiration <input name="expiresAt" type="datetime-local"></label>
+        </div>
+        <label>Notification email <select name="email" required></select></label>
+        <label>Attach files <input name="files" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.pptx,.mp3,.m4a,.mp4"></label>
+        <label>Reuse approved library assets <select name="library" multiple></select></label>
+        <p>Attach up to six files, 8 MB each.</p>
+        <div class="actions"><button type="submit" name="channel" value="studio">Submit My Update</button><button type="submit" name="channel" value="bgm">Send to Blue Group Media</button></div>
+      </form>
+    </section>
+  </template>
+  <template id="proposal-template">
+    <legend>Proposed website content</legend>
+    <label>Title <input name="title" maxlength="160"></label>
+    <label>Description <textarea name="description" maxlength="2500" rows="3"></textarea></label>
+    <label>Registration or information link <input name="registrationUrl" type="url" placeholder="https://"></label>
+    <div class="pair" data-event-fields>
+      <label>Starts <input name="start" type="datetime-local"></label>
+      <label>Ends <input name="end" type="datetime-local"></label>
+      <label>Event location <input name="eventLocation" maxlength="250"></label>
+      <label>Ministry <input name="ministry" maxlength="100"></label>
+    </div>
+  </template>
+</body>
+</html>

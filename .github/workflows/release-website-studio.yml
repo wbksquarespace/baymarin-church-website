@@ -1,0 +1,71 @@
+name: Release BayMarin Website and Studio
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval_reference:
+        type: string
+        description: Approved release reference
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baymarin-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm ci --prefix functions
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Test with Firebase emulators
+        env:
+          BAYMARIN_EMULATOR_MAIL: 'true'
+        run: npx firebase emulators:exec --only auth,firestore,storage,functions,hosting --project demo-baymarin "npm run test:integration && npm run test:browser"
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: firebase-production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: bay-marin-church-website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm ci --prefix functions
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Deploy Studio indexes and application functions
+        run: npx firebase deploy --only firestore:indexes,functions:submitForm,functions:studioApi,functions:processStudio,functions:sermonShare,functions:latestMessage,functions:listGroupEvents --project "$PROJECT_ID" --non-interactive
+      - name: Deploy Hosting
+        run: npx firebase deploy --only hosting --project "$PROJECT_ID" --non-interactive
+      - name: Verify deployed Hosting routes
+        run: |
+          BASE="https://$PROJECT_ID.web.app"
+          curl --fail --retry 5 --retry-all-errors "$BASE/admin" --output "$RUNNER_TEMP/baymarin-admin.html"
+          grep -F 'BayMarin Website Studio' "$RUNNER_TEMP/baymarin-admin.html"
+          curl --fail --retry 5 --retry-all-errors "$BASE/api/studio/public" | jq -e '.items | type == "array"'
+          curl --fail --retry 5 --retry-all-errors "$BASE/api/messages" | jq -e '.ok and (.messages | type == "array")'
+          curl --fail --retry 5 --retry-all-errors "$BASE/api/group-events" | jq -e '.ok and (.events | type == "array")'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$BASE/api/forms")" = 405

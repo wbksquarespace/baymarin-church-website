@@ -1,0 +1,67 @@
+.wordmark > .bm-tree {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: .2em;
+  vertical-align: -.13em;
+  background: currentColor;
+  mask: url('/assets/baymarin-tree-white.svg') center / 145% no-repeat;
+}
+@media (max-width: 1180px) {
+  #homepage .bm-story-heading { text-align: center !important; justify-self: center; width: 100%; }
+  #homepage .bm-story-heading .kicker::after,
+  #homepage .bm-story-heading .lead { margin-inline: auto; }
+  #homepage .bm-story-actions { justify-content: center; }
+}
+.bm-public-dialog {
+  position: fixed;
+  width: min(94vw, 42rem);
+  max-height: 90dvh;
+  overflow: auto;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 1.25rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: #f5f7f2;
+  color: #173d31;
+}
+.bm-public-dialog::backdrop { background: #102f27bc; }
+.bm-public-dialog h2 { margin: .25em 2rem .65em 0; line-height: 1.12; }
+.bm-public-dialog label { display: grid; gap: .3rem; }
+.bm-public-dialog :is(input, textarea), .bm-care-prayer-form input {
+  font: inherit;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid #8baca0;
+  border-radius: .55rem;
+  padding: .65rem;
+  background: white;
+  color: #173d31;
+}
+.bm-full { grid-column: 1 / -1; }
+.bm-share-art {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  background: #123e32;
+  color: white;
+  border-radius: .8rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.bm-share-art img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.bm-share-art p { margin: .25rem 0 0; }
+.bm-share-dialog audio { width: 100%; margin-block: .85rem; }
+.bm-share-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .85rem; }
+.bm-share-actions a[hidden] { display: none !important; }
+#bmLatestShare, #bmFeatureShare { margin-top: .6rem; }
+.bm-public-list { padding: clamp(1rem, 4vw, 3rem); background: #edf3ed; }
+.bm-public-list article + article { margin-top: 1rem; }
+
+@media (max-width: 560px) {
+  #internalPage .bm-real-group-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  #internalPage .bm-real-group-grid .group-card { min-width: 0; max-width: 100%; }
+}

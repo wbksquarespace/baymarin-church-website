@@ -1,12 +1,6 @@
 name: Deploy BayMarin Group Events API
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'functions/**'
-      - '.github/workflows/firebase-group-events.yml'
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,6 +8,7 @@ permissions:
 jobs:
   deploy-group-events:
     runs-on: ubuntu-latest
+    environment: firebase-production
     steps:
       - uses: actions/checkout@v4
       - name: Authenticate with Google Cloud

@@ -2,13 +2,6 @@ name: Deploy BayMarin Contact Forms API
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "functions/index.js"
-      - "functions/package.json"
-      - ".github/workflows/deploy-contact-forms.yml"
 
 permissions:
   contents: read

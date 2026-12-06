@@ -58,8 +58,8 @@
         "type": 302
       },
       {
-        "source": "/events/:entry*",
-        "destination": "https://baymarin.squarespace.com/events/:entry*",
+        "regex": "^/events/(.+)$",
+        "destination": "https://baymarin.squarespace.com/events/:1*",
         "type": 302
       }
     ],

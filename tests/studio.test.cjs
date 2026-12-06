@@ -176,9 +176,14 @@ test('BGM invitation, verified first sign-in welcome, and suspension complete th
   await expect(await api('invite', operator, { data: invite }), 200);
   await expect(await api('invite', operator, { data: invite }), 409);
   const account = await getAuth().getUserByEmail(address);
-  const invitations = await workspace.collection('outbox').where('to', '==', address).get();
-  assert.equal(invitations.size, 1);
-  const invitation = new URL(invitations.docs[0].data().link);
+  const delivered = [];
+  const deliver = async record => {
+    if (record.to === address) delivered.push(record);
+    return true;
+  };
+  await processStudio(deliver);
+  assert.deepEqual(delivered.map(record => record.title), ['Your Website Studio invitation']);
+  const invitation = new URL(delivered[0].link);
   assert.equal(invitation.searchParams.get('continueUrl'), origin + '/admin');
   const oobCode = invitation.searchParams.get('oobCode');
   const authEndpoint = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:';
@@ -202,11 +207,7 @@ test('BGM invitation, verified first sign-in welcome, and suspension complete th
   const welcomes = await Promise.all([api('welcome', signedIn, { data: {} }), api('welcome', signedIn, { data: {} })]);
   for (const response of welcomes) await expect(response, 200);
   assert.equal((await expect(await api('profile', signedIn), 200)).welcomePending, false);
-  const delivered = [];
-  await processStudio(async record => {
-    if (record.to === address) delivered.push(record);
-    return true;
-  });
+  await processStudio(deliver);
   assert.deepEqual(delivered.map(record => record.title), ['Your Website Studio invitation', 'Welcome to Website Studio']);
   assert.equal(delivered[1].link, origin + '/admin');
   await expect(await api('member', operator, { data: { id: account.uid, active: false } }), 200);

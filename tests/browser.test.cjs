@@ -25,6 +25,13 @@ test('public routes remain usable across phone, tablet and desktop layouts', { t
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.baymarinNavigate('home'));
+    const wordmark = await page.locator('#nav .wordmark').evaluate(el => {
+      const name = el.querySelector('.bm-wordmark-name').getBoundingClientRect();
+      const church = el.querySelector('.bm-wordmark-church').getBoundingClientRect();
+      return { offset: Math.abs((name.left + name.right - church.left - church.right) / 2), gap: church.top - name.bottom };
+    });
+    assert.ok(wordmark.offset <= 1 && wordmark.gap >= 0 && wordmark.gap <= 5);
     for (const route of routes) {
       const result = await page.evaluate(route => {
         window.baymarinNavigate(route);

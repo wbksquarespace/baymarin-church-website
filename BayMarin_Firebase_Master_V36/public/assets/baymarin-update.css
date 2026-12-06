@@ -8,6 +8,23 @@
   background: currentColor;
   mask: url('/assets/baymarin-tree-white.svg') center / 145% no-repeat;
 }
+#nav:not(.page-nav) .wordmark > .bm-tree {
+  width: clamp(31px, 3.15vw, 48px);
+  height: clamp(31px, 3.15vw, 48px);
+  margin: 0 7px 0 0;
+  vertical-align: -.18em;
+  mask-size: 168%;
+}
+#homepage .bm-home-team {
+  padding: clamp(3.5rem, 8vw, 7rem) clamp(1.25rem, 6vw, 6rem);
+  background: #e5ede6;
+  color: #173b2f;
+  scroll-margin-top: 5rem;
+}
+#homepage .bm-home-team-copy { max-width: 47rem; margin: auto; text-align: center; }
+#homepage .bm-home-team-copy h2 { margin: 0 0 1rem; }
+#homepage .bm-home-team-copy p { margin: 0 auto 1.5rem; max-width: 29rem; }
+#team-directory { scroll-margin-top: 6rem; }
 @media (max-width: 1180px) {
   #homepage .bm-story-heading { text-align: center !important; justify-self: center; width: 100%; }
   #homepage .bm-story-heading .kicker::after,

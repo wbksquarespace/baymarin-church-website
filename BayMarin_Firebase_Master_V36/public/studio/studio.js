@@ -496,6 +496,9 @@ async function session(user) {
   $('workspace').hidden = true;
   if (!user?.emailVerified) return;
   profile = await api('profile');
+  if (profile.welcomePending) {
+    api('welcome', { data: {} }).catch(() => {});
+  }
   $('brand').textContent = profile.brand + ' Website Studio';
   $('tenant-label').hidden = profile.role !== 'bgm' || !profile.options.length;
   selectOptions($('tenant'), profile.options.map(item => [item.id, item.name]));
@@ -548,6 +551,7 @@ async function initialize() {
   auth = getAuth(initializeApp(config));
   if (demo) connectAuthEmulator(auth, 'http://' + location.hostname + ':9099');
   onAuthStateChanged(auth, user => busy(null, () => session(user)));
+  const emailAction = { url: new URL('/admin', location.origin).href };
   const persistence = () => setPersistence(auth, login.elements.remember.checked ? browserLocalPersistence : browserSessionPersistence);
   login.onsubmit = event => {
     event.preventDefault();
@@ -565,7 +569,7 @@ async function initialize() {
     event.preventDefault();
     const mode = accessMode;
     busy(event.submitter, async () => {
-      try { await sendPasswordResetEmail(auth, access.elements.email.value.trim()); }
+      try { await sendPasswordResetEmail(auth, access.elements.email.value.trim(), emailAction); }
       catch (error) {
         if (error.code !== 'auth/user-not-found') {
           throw new Error('We couldn’t send the link. Please try again shortly.');
@@ -576,7 +580,7 @@ async function initialize() {
   };
   for (const control of document.querySelectorAll('[data-auth-action]')) control.disabled = false;
   $('send-verification').onclick = () => busy($('send-verification'), async () => {
-    await sendEmailVerification(auth.currentUser);
+    await sendEmailVerification(auth.currentUser, emailAction);
     status('Check your inbox for a verification link.');
   });
   $('check-verification').onclick = () => busy($('check-verification'), async () => {

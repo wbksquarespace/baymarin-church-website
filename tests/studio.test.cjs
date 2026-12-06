@@ -169,7 +169,7 @@ test('starting point validation and a rendered sermon share page', async () => {
   assert.equal(privateShare.status, 404);
 });
 
-test('BGM invitation issues a recovery link and suspension revokes workspace access', async () => {
+test('BGM invitation, verified first sign-in welcome, and suspension complete the staff lifecycle', async () => {
   const address = 'invited-' + randomUUID() + '@example.test';
   const invite = { email: address, name: 'Invited Staff', role: 'media' };
   await expect(await api('invite', ministry, { data: invite }), 403);
@@ -178,7 +178,9 @@ test('BGM invitation issues a recovery link and suspension revokes workspace acc
   const account = await getAuth().getUserByEmail(address);
   const invitations = await workspace.collection('outbox').where('to', '==', address).get();
   assert.equal(invitations.size, 1);
-  const oobCode = new URL(invitations.docs[0].data().link).searchParams.get('oobCode');
+  const invitation = new URL(invitations.docs[0].data().link);
+  assert.equal(invitation.searchParams.get('continueUrl'), origin + '/admin');
+  const oobCode = invitation.searchParams.get('oobCode');
   const authEndpoint = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:';
   async function post(method, body) {
     return fetch(authEndpoint + method + '?key=fake-api-key', { method: 'POST',
@@ -194,7 +196,19 @@ test('BGM invitation issues a recovery link and suspension revokes workspace acc
     const verification = new URL(await getAuth().generateEmailVerificationLink(address)).searchParams.get('oobCode');
     assert.equal((await post('update', { oobCode: verification })).status, 200);
   }
-  await expect(await api('profile', await token()), 200);
+  const signedIn = await token();
+  assert.equal((await expect(await api('profile', signedIn), 200)).welcomePending, true);
+  await expect(await api('welcome', outsider, { data: {} }), 403);
+  const welcomes = await Promise.all([api('welcome', signedIn, { data: {} }), api('welcome', signedIn, { data: {} })]);
+  for (const response of welcomes) await expect(response, 200);
+  assert.equal((await expect(await api('profile', signedIn), 200)).welcomePending, false);
+  const delivered = [];
+  await processStudio(async record => {
+    if (record.to === address) delivered.push(record);
+    return true;
+  });
+  assert.deepEqual(delivered.map(record => record.title), ['Your Website Studio invitation', 'Welcome to Website Studio']);
+  assert.equal(delivered[1].link, origin + '/admin');
   await expect(await api('member', operator, { data: { id: account.uid, active: false } }), 200);
   await expect(await api('profile', await token()), 403);
 });

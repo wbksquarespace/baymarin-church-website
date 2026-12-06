@@ -199,7 +199,7 @@ async function invite(ctx, input) {
   }
   if (user.disabled) fail(409, 'This Firebase account is disabled.');
   const ref = ctx.root.collection('members').doc(user.uid);
-  const link = await auth.generatePasswordResetLink(address);
+  const link = await auth.generatePasswordResetLink(address, { url: publicOrigin(ctx.settings) + '/admin' });
   await db().runTransaction(async tx => {
     const previous = (await tx.get(ref)).data();
     if (previous?.active) fail(409, 'This account already has access.');
@@ -210,6 +210,20 @@ async function invite(ctx, input) {
   });
   return {};
 }
+async function queueWelcome(ctx) {
+  if (!ctx.member?.invitedAt || ctx.member.email !== ctx.user.email?.toLowerCase()) return {};
+  const member = ctx.root.collection('members').doc(ctx.user.uid);
+  const link = publicOrigin(ctx.settings) + '/admin';
+  await db().runTransaction(async tx => {
+    const current = memberData(await tx.get(member));
+    if (!current?.invitedAt || current.welcomeQueuedAt || current.email !== ctx.user.email?.toLowerCase()) return;
+    queue(tx, ctx.root, { email: current.email, name: current.name }, 'Welcome to Website Studio',
+      'Your staff access is ready. Sign in to submit an update, follow its progress, or manage your account.', link);
+    tx.update(member, { welcomeQueuedAt: clock() });
+  });
+  return {};
+}
+
 async function memberAction(ctx, input) {
   requireOperator(ctx);
   const ref = ctx.root.collection('members').doc(id(input.id));
@@ -285,7 +299,8 @@ function studioHandler() {
           const mediaGrant = key === 'baymarin' && (await db().collection('media_publishers').doc(user.uid).get()).data()?.active === true;
           result = { name: shortName(ctx), email: user.email, phone: ctx.member?.phone || '', notify: ctx.member?.notify !== false,
             role: ctx.operator ? 'bgm' : ctx.member.role, locations: ctx.settings.locations || LOCATIONS,
-            brand: ctx.settings.name, tenant: ctx.key, options, mediaGrant };
+            brand: ctx.settings.name, tenant: ctx.key, options, mediaGrant,
+            welcomePending: Boolean(ctx.member?.invitedAt && !ctx.member.welcomeQueuedAt && ctx.member.email === user.email?.toLowerCase()) };
         } else if (route === 'requests') {
           const collection = root.collection('requests');
           const query = ctx.staff ? collection : collection.where('owner', '==', user.uid);
@@ -329,6 +344,7 @@ function studioHandler() {
         else if (route === 'comment') result = await addComment(ctx, input);
         else if (route === 'review') result = await review(ctx, input);
         else if (route === 'invite') result = await invite(ctx, input);
+        else if (route === 'welcome') result = await queueWelcome(ctx);
         else if (route === 'member') result = await memberAction(ctx, input);
         else if (route === 'approve-asset') {
           requireOperator(ctx);

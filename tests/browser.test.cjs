@@ -44,12 +44,27 @@ test('public routes remain usable across phone, tablet and desktop layouts', { t
   await page.evaluate(() => window.baymarinNavigate('home'));
   const centered = await page.locator('#bmStoryHeadline').evaluate(el => getComputedStyle(el).textAlign);
   assert.equal(centered, 'center');
-  assert.equal(await page.locator('#nav .bm-tree').count(), 1);
+  assert.ok((await page.locator('#nav .bm-tree').boundingBox()).width >= 31);
   await page.locator('#menuBtn').click();
   assert.equal(await page.locator('#menuBtn').getAttribute('aria-expanded'), 'true');
   await page.locator('#menu').getByRole('button', { name: "I'm New Here" }).click();
   await page.locator('#menu').getByText('Starting Point', { exact: true }).click();
   assert.equal(await page.locator('#pageTitle').textContent(), 'Starting Point');
+  await page.locator('#menuBtn').click();
+  await page.locator('#menu').getByRole('button', { name: 'Grow' }).click();
+  await page.locator('#menu').getByRole('link', { name: 'Events', exact: true }).click();
+  assert.equal(await page.locator('#pageTitle').textContent(), 'Events & Calendar');
+  assert.match(await page.getByRole('link', { name: 'View Church Center Events' }).getAttribute('href'), /churchcenter\.com/);
+  await page.goto(origin + '/#leadership', { waitUntil: 'domcontentloaded' });
+  const team = page.locator('#leadership');
+  await team.getByRole('heading', { name: 'Meet our team.' }).waitFor();
+  assert.equal(await team.locator('img').count(), 0);
+  await team.getByRole('link', { name: 'Get to know the team' }).click();
+  await page.locator('#team-directory').getByRole('heading', { name: 'Meet our team.' }).waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('page'), 'about');
+  assert.equal(new URL(page.url()).hash, '#team-directory');
+  await page.getByRole('button', { name: 'Meet Jonathan' }).click();
+  await page.getByRole('dialog', { name: 'Jonathan Moe' }).waitFor();
 }));
 
 test('approved updates appear on their selected page and legacy updates stay discoverable', { timeout: 30000 }, () => browserTest(async browser => {

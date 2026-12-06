@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const origin = 'http://127.0.0.1:5000';
 const nativeChromium = process.env.BAYMARIN_CHROMIUM_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
 const routes = ['home', 'new', 'starting-point', 'membership', 'about', 'expect', 'story', 'team', 'grow',
-  'groups', 'kids', 'baptisms', 'messages', 'serve', 'join', 'partners', 'resources', 'prayer', 'contact', 'events', 'give'];
+  'groups', 'kids', 'baptisms', 'messages', 'serve', 'join', 'partners', 'resources', 'prayer', 'contact', 'directions', 'events', 'give'];
 const sizes = [[360, 800], [390, 844], [768, 1024], [820, 1180], [1024, 768], [1180, 820], [1440, 900]];
 
 async function browserTest(fn) {
@@ -75,6 +75,30 @@ test('public routes remain usable across phone, tablet and desktop layouts', { t
   assert.equal(new URL(page.url()).hash, '#team-directory');
   await page.getByRole('button', { name: 'Meet Jonathan' }).click();
   await page.getByRole('dialog', { name: 'Jonathan Moe' }).waitFor();
+}));
+
+test('Sunday visitors can open Directions, choose a map app, and find arrival details', { timeout: 30000 }, () => browserTest(async browser => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
+  await page.goto(origin + '/?page=new', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('link', { name: 'Directions & parking' }).first().click();
+  assert.equal(new URL(page.url()).pathname, '/directions');
+  await page.getByRole('heading', { name: 'Find your way to BayMarin.' }).waitFor();
+  const apps = page.getByRole('navigation', { name: 'Navigation apps' });
+  for (const [label, host, parameter] of [
+    ['Apple Maps', 'maps.apple.com', 'daddr'],
+    ['Google Maps', 'www.google.com', 'destination'],
+    ['Waze', 'www.waze.com', 'q']
+  ]) {
+    const link = new URL(await apps.getByRole('link', { name: label }).getAttribute('href'));
+    assert.equal(link.hostname, host);
+    assert.match(link.searchParams.get(parameter), /50 Acacia Avenue, San Rafael/);
+  }
+  await page.getByText('1475 Grand Avenue', { exact: false }).waitFor();
+  await page.getByText('A Welcome Team volunteer can show you the stairs or elevator.', { exact: false }).waitFor();
+  await page.getByText('Coming northbound', { exact: true }).click();
+  await page.getByText('turn right onto Belle Avenue', { exact: false }).waitFor();
+  await page.getByRole('button', { name: 'Plan your visit' }).click();
+  await page.getByRole('dialog', { name: 'Plan your first visit.' }).waitFor();
 }));
 
 test('approved updates appear on their selected page and legacy updates stay discoverable', { timeout: 30000 }, () => browserTest(async browser => {

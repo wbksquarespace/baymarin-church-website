@@ -95,3 +95,99 @@
   #internalPage .bm-real-group-grid { grid-template-columns: minmax(0, 1fr) !important; }
   #internalPage .bm-real-group-grid .group-card { min-width: 0; max-width: 100%; }
 }
+
+@media (min-width: 900px) {
+  #internalPage .bm-give-reference .bm-gr-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+#internalPage:has(.bm-directions) {
+  padding: clamp(7.4rem, 11vw, 10rem) 0 3rem;
+  background: #f5f8f2;
+  color: #173b2f;
+}
+#internalPage:has(.bm-directions) > :is(#pageKicker, #pageTitle, #pageDesc) { display: none; }
+#internalPage:has(.bm-directions) > .pill { margin-inline: clamp(1.25rem, 6vw, 6rem); }
+#internalPage:has(.bm-directions) #pagePanel {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.bm-directions { max-width: 90rem; margin-inline: auto; }
+.bm-directions > section { padding: clamp(2rem, 5vw, 5rem) clamp(1.25rem, 6vw, 6rem); }
+.bm-directions-hero, .bm-directions-arrival {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 5vw, 5rem);
+  align-items: center;
+}
+#pagePanel .bm-directions-hero h1 {
+  font-size: clamp(2.9rem, 6.2vw, 6.6rem);
+  line-height: .94;
+  margin: 0 0 1.35rem;
+  letter-spacing: -.07em;
+}
+#pagePanel .bm-directions :is(h1, h2) em { color: #2f6555; }
+#pagePanel .bm-directions-time {
+  color: #2f6555;
+  font-size: .95rem;
+  font-weight: 750;
+  margin: 0 0 .85rem;
+}
+.bm-directions address { font: inherit; line-height: 1.55; }
+.bm-directions-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  border-radius: 1.4rem;
+}
+.bm-directions-apps, .bm-directions-visit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+  margin-block-start: 1.25rem;
+}
+#pagePanel .bm-directions-apps .pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  margin: 0;
+  min-height: 44px;
+  padding: .65rem .85rem;
+  color: #174f39;
+  border: 1px solid #8cae9e;
+}
+#pagePanel .bm-directions-apps .pill:hover { background: #e5ede6; }
+.bm-directions-parking { background: #e5ede6; }
+#pagePanel .bm-directions :is(.bm-directions-parking, .bm-directions-arrival) h2 {
+  font-size: clamp(2.1rem, 4.5vw, 4rem);
+  margin: 0 0 .5rem;
+  line-height: 1.1;
+}
+#pagePanel .bm-directions p { margin-block: 0 1rem; }
+.bm-directions-lots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .8rem;
+  margin-block: 1.4rem;
+}
+.bm-directions-lots article { padding: 1.25rem; background: #fff; border-radius: 1rem; }
+.bm-directions h3 { margin: 0 0 .45rem; }
+#pagePanel .bm-directions-lots p { margin: 0; font-size: 1rem; }
+.bm-directions-parking > a, .bm-directions-visit > a { text-decoration: underline; text-underline-offset: .18em; color: #174f39; }
+#pagePanel .bm-directions-visit .pill { margin: 0; }
+.bm-directions-routes details { border-top: 1px solid #a0b8aa; padding: .75rem 0; }
+.bm-directions-routes summary { cursor: pointer; font-weight: 700; }
+#pagePanel .bm-directions-routes p { margin: .7rem 0 0; font-size: 1rem; }
+@media (max-width: 720px) {
+  .bm-directions-hero, .bm-directions-arrival, .bm-directions-lots { grid-template-columns: minmax(0, 1fr); }
+  .bm-directions-photo { aspect-ratio: 3 / 2; }
+}

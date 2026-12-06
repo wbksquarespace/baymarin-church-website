@@ -42,6 +42,9 @@ test('public routes remain usable across phone, tablet and desktop layouts', { t
   assert.deepEqual(errors, []);
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.evaluate(() => window.baymarinNavigate('home'));
+  assert.deepEqual(await page.locator('#homepage > :is(#mission, #video, #leadership)').evaluateAll(
+    sections => sections.map(section => section.id)
+  ), ['mission', 'video', 'leadership']);
   const centered = await page.locator('#bmStoryHeadline').evaluate(el => getComputedStyle(el).textAlign);
   assert.equal(centered, 'center');
   assert.ok((await page.locator('#nav .bm-tree').boundingBox()).width >= 31);

@@ -6,6 +6,63 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      {
+        "source": "/home",
+        "destination": "/",
+        "type": 301
+      },
+      {
+        "source": "/new-here",
+        "destination": "/?page=new",
+        "type": 301
+      },
+      {
+        "source": "/familycircles",
+        "destination": "/?page=groups",
+        "type": 301
+      },
+      {
+        "source": "/youthkids",
+        "destination": "/?page=kids",
+        "type": 301
+      },
+      {
+        "source": "/ministrypartners",
+        "destination": "/?page=partners",
+        "type": 301
+      },
+      {
+        "source": "/prayerrequest",
+        "destination": "/?page=prayer",
+        "type": 301
+      },
+      {
+        "source": "/calendar",
+        "destination": "https://baymarin.squarespace.com/calendar",
+        "type": 302
+      },
+      {
+        "source": "/links",
+        "destination": "https://baymarin.squarespace.com/links",
+        "type": 302
+      },
+      {
+        "source": "/prayer-team-covenant",
+        "destination": "https://baymarin.squarespace.com/prayer-team-covenant",
+        "type": 302
+      },
+      {
+        "source": "/survey",
+        "destination": "https://baymarin.squarespace.com/survey",
+        "type": 302
+      },
+      {
+        "source": "/events/:entry*",
+        "destination": "https://baymarin.squarespace.com/events/:entry*",
+        "type": 302
+      }
+    ],
     "rewrites": [
       {
         "source": "/api/forms",

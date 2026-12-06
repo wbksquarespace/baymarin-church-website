@@ -146,6 +146,26 @@ test('first-time and returning visitors can find Sunday logistics and member res
   await page.getByRole('heading', { name: 'Messages', exact: true, level: 1 }).waitFor();
 }));
 
+test('bookmarked Squarespace URLs reach the corresponding Firebase page or preserved resource', { timeout: 30000 }, () => browserTest(async browser => {
+  const page = await browser.newPage({ ignoreHTTPSErrors: true });
+  for (const [path, route] of [
+    ['/new-here', 'new'], ['/familycircles', 'groups'], ['/youthkids', 'kids'],
+    ['/ministrypartners', 'partners'], ['/prayerrequest', 'prayer'],
+    ['/about', 'about'], ['/events', 'events'], ['/give', 'give']
+  ]) {
+    await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+    assert.equal(await page.locator('#pagePanel').getAttribute('data-page'), route, path);
+  }
+  for (const path of [
+    '/calendar', '/links', '/prayer-team-covenant', '/survey', '/events/tekzh47pp7wyabg',
+    '/events/https/baymarinchurchcentercom/registrations/events/1324985'
+  ]) {
+    const response = await page.request.get(origin + path, { maxRedirects: 0 });
+    assert.equal(response.status(), 302, path);
+    assert.equal(response.headers().location, 'https://baymarin.squarespace.com' + path);
+  }
+}));
+
 test('homepage shows the new sermon and a working Advent series link', { timeout: 30000 }, () => browserTest(async browser => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
   await page.goto(origin, { waitUntil: 'domcontentloaded' });

@@ -51,3 +51,21 @@ The test mail server binds to loopback and is used only with the Firebase emulat
 ## Rollback
 
 BGM can restore the previous structured publication from the request review or withdraw a first publication. For a site release, record the previous Hosting release and Git revision before deploying. If deployment verification fails, stop the release, restore the preceding Hosting version with the approved Firebase account, and redeploy the previous revision of any affected Functions through their protected environment. Preserve Firestore data and preserve the prior rules and indexes for any independently authorized migration.
+
+## Custom-domain cutover
+
+### Before choosing the switch time
+
+1. Use the separate Firebase staging deployment to complete the real-account walk-through with an authorized invitee. Confirm the invitation, password setup or Google sign-in, email verification, welcome email, typed request, receipt, BGM approval, public event or announcement, and verified-publishing email. Verify Starting Point and contact delivery to the approved staff inbox. Record the tested Git revision and staging URL.
+2. Confirm production Firebase access and protected GitHub deployment identities. Inventory the current Hosting release, Functions, Auth domains, Firestore and Storage rules, indexes, and email sender configuration. Save a copy of the authoritative DNS zone and confirm who controls it.
+3. Check the current Squarespace calendar for upcoming location changes and special services. The December 6 audit found a December 13 Sunday location change, Christmas Eve at Cedar House, and a December 27 Sabbath Sunday. If any special dates are still upcoming on release day, confirm the details with BayMarin and surface them on the homepage before pointing the domain. Existing visitor links have Firebase destinations. The calendar, individual events, links page, survey, and prayer-team covenant continue to use BayMarin's built-in Squarespace hostname during the transition. The sermon catalog also uses Squarespace-hosted audio. Keep that hosting active while these URLs depend on it.
+4. If the media team needs to publish at launch, verify the separately approved sermon backend, staff permissions, and public RSS before switching. Confirm the existing podcast provider with BayMarin before any feed changes.
+5. Release the tested revision to the production Firebase address through the approved workflow. Run `bash scripts/verify-hosting.sh https://bay-marin-church-website.web.app bay-marin-church-website` and repeat the real-account and visitor checks there. Use Firebase Hosting's Advanced Setup for both custom hostnames to stage domain ownership and the HTTPS certificate before the switch, where available. Use the records Firebase issues for this site.
+
+### At the approved switch time
+
+1. Recheck the expected release and HTTPS readiness. Change the website DNS records for `baymarin.org` and `www.baymarin.org` using Firebase's instructions. The existing website records were last observed with a two-hour TTL. Keep the nameservers, Google Workspace MX, and email authentication records in place. Add only the Firebase verification records required for Hosting and preserve other TXT records.
+2. Check both hostnames from more than one network or DNS resolver. Verify HTTPS, the homepage, Directions, Messages, existing bookmarks, Church Center registration and giving links, Studio sign-in, and confirmation email delivery. A 24-hour window is the scheduling goal. The DNS and certificate checks determine when the switch is complete.
+3. If a critical visitor or staff path fails and recovery is unavailable within the agreed window, use the prior Firebase release if the failure is in the build. For a domain or certificate failure, restore the recorded Squarespace web records and recheck both hostnames. Keep Squarespace available until the cutover and fallback links have been verified.
+
+See [Firebase's custom domain instructions](https://firebase.google.com/docs/hosting/custom-domain) for the Advanced Setup flow and certificate requirements.

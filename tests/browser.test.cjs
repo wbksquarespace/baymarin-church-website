@@ -39,7 +39,8 @@ test('public routes remain usable across phone, tablet and desktop layouts', { t
         return {
           width: document.documentElement.scrollWidth,
           internal,
-          heading: (internal ? document.querySelector('#pageTitle') : document.querySelector('#homepage h1'))?.textContent
+          heading: [...document.querySelectorAll('main h1, [role="main"] h1')]
+            .find(heading => heading.getClientRects().length)?.textContent
         };
       }, route);
       if (result.width > width + 2 || result.internal !== (route !== 'home') || !result.heading) layout.push({ route, width, ...result, viewport: width });
@@ -97,14 +98,82 @@ test('Sunday visitors can open Directions, choose a map app, and find arrival de
     assert.ok(await arrow.isVisible());
     assert.equal(await arrow.evaluate(el => getComputedStyle(el, '::after').borderTopColor), 'rgb(23, 79, 57)');
   }
-  await page.getByText('1475 Grand Avenue', { exact: false }).waitFor();
-  await page.getByText('A Welcome Team volunteer can show you the stairs or elevator.', { exact: false }).waitFor();
+  await page.getByRole('link', { name: 'See the campus map' }).click();
+  assert.equal(new URL(page.url()).hash, '#campus-map');
+  const map = page.getByRole('group', { name: 'Campus map markers' });
+  const places = page.getByRole('group', { name: 'Choose a campus location' });
+  await map.getByRole('button', { name: 'Conlan Center' }).click();
+  assert.equal(await places.getByRole('button', { name: 'Conlan Center' }).getAttribute('aria-pressed'), 'true');
+  await page.locator('.bm-campus-instructions').getByText('1475 Grand Avenue', { exact: false }).waitFor();
+  await places.getByRole('button', { name: 'Guzman Hall' }).focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await map.getByRole('button', { name: 'Guzman Hall' }).getAttribute('aria-pressed'), 'true');
+  await page.locator('.bm-campus-instructions').getByText('Welcome Team volunteer', { exact: false }).waitFor();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+  await page.getByRole('button', { name: 'Copy address' }).click();
+  await page.getByRole('status').getByText('Address copied.').waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '50 Acacia Avenue, San Rafael, CA 94901');
   const northbound = page.getByText('Coming northbound', { exact: true });
   await northbound.click();
   assert.equal(await northbound.locator('.bm-arrow-chevron').evaluate(el => getComputedStyle(el).rotate), '180deg');
   await page.getByText('turn right onto Belle Avenue', { exact: false }).waitFor();
   await page.getByRole('button', { name: 'Plan your visit' }).click();
   await page.getByRole('dialog', { name: 'Plan your first visit.' }).waitFor();
+}));
+
+test('first-time and returning visitors can find Sunday logistics and member resources', { timeout: 30000 }, () => browserTest(async browser => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
+  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  const hero = page.locator('.hero');
+  await hero.getByText('Sundays at 10 AM', { exact: true }).waitFor();
+  await hero.getByText('Guzman Hall, San Rafael', { exact: true }).waitFor();
+  await hero.getByText(/coming back after a while.*No RSVP needed/).waitFor();
+  assert.equal(await hero.getByRole('link', { name: 'Directions & parking' }).getAttribute('href'), '/directions');
+  await hero.getByRole('link', { name: 'What to Expect on Sunday' }).click();
+  await page.locator('.bm34-intro').getByText(/No RSVP needed/).waitFor();
+  await page.goBack({ waitUntil: 'domcontentloaded' });
+  const resources = page.getByRole('navigation', { name: 'Community links' });
+  for (const [name, route] of [['Events', 'events'], ['Community groups', 'groups'], ['Prayer & care', 'prayer']]) {
+    await resources.getByRole('link', { name }).click();
+    assert.equal(new URL(page.url()).searchParams.get('page'), route);
+    await page.locator('#internalPage').getByRole('heading', { level: 1 }).waitFor();
+    await page.goBack({ waitUntil: 'domcontentloaded' });
+  }
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.locator('#menu').getByRole('link', { name: 'Messages', exact: true }).click();
+  await page.getByRole('heading', { name: 'Messages', exact: true, level: 1 }).waitFor();
+}));
+
+test('homepage shows the new sermon and a working Advent series link', { timeout: 30000 }, () => browserTest(async browser => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
+  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  await page.locator('#latest-message').getByRole('heading', { name: 'Advent, Week 1' }).waitFor();
+  assert.equal(await page.locator('#bmLatestSpeaker').textContent(), 'DAVE ROBINSON');
+  const source = page.locator('#bmLatestAudio source');
+  assert.match(await source.getAttribute('src'), /11\.29\.26.*Advent/);
+  await page.getByRole('link', { name: /Explore the Advent series/i }).click();
+  assert.equal(new URL(page.url()).pathname, '/messages');
+  assert.equal(await page.locator('#bmSeriesFilter').inputValue(), 'Advent');
+  await page.locator('#bmMessageArchive').getByText('Advent, Week 1', { exact: true }).first().waitFor();
+  assert.equal(await page.locator('#bmMessageArchive').getByText("Jacob's Wrestling Match", { exact: true }).count(), 0);
+  await page.locator('#bmSeriesFilter').selectOption('all');
+  await page.locator('#bmMessageArchive').getByText("Jacob's Wrestling Match", { exact: true }).first().waitFor();
+}));
+
+test('homepage connect form submits with the keyboard and shows confirmation', { timeout: 30000 }, () => browserTest(async browser => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
+  let submission;
+  await page.route('**/api/forms', route => {
+    submission = route.request().postDataJSON();
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  const connect = page.locator('#bmConnectForm');
+  await connect.getByLabel('Your name').fill('Taylor Example');
+  await connect.getByLabel('Email address').fill('taylor@example.test');
+  await connect.getByLabel('Email address').press('Enter');
+  await connect.getByRole('status').getByText(/Thanks for connecting/).waitFor();
+  assert.deepEqual(submission, { kind: 'connect', name: 'Taylor Example', email: 'taylor@example.test' });
 }));
 
 test('approved updates appear on their selected page and legacy updates stay discoverable', { timeout: 30000 }, () => browserTest(async browser => {
@@ -172,7 +241,14 @@ test('homepage share dialog and recipient show the selected message, email and S
 test('the welcome video loads actual media metadata', { timeout: 30000 }, () => browserTest(async browser => {
   const context = await browser.newContext({ viewport: { width: 820, height: 1180 }, ignoreHTTPSErrors: true });
   const page = await context.newPage();
+  const mediaRequests = [];
+  page.on('request', request => {
+    if (request.resourceType() === 'media') mediaRequests.push(request.url());
+  });
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  await page.locator('#bmLatestTitle').waitFor();
+  assert.equal(mediaRequests.length, 0, 'The homepage should defer audio and video until they are needed.');
+  await page.locator('#bmWelcomeVideo').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => {
     const video = document.querySelector('#bmWelcomeVideo');
     return video.videoWidth > 0 || video.error;
@@ -236,10 +312,13 @@ test('invited staff set up and reset their password, sign in with email or Googl
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
 
   await page.getByRole('button', { name: 'Sign out' }).click();
+  // The emulator widget works without its decorative CDN scripts and styles.
+  await page.context().route('https://unpkg.com/material-components-web@10/dist/**', route => route.abort());
   const [google] = await Promise.all([
     page.waitForEvent('popup'),
     page.getByRole('button', { name: 'Sign in with Google' }).click()
   ]);
+  await google.waitForLoadState('domcontentloaded');
   await google.getByRole('button', { name: /add new account/i }).click();
   await google.getByLabel('Email', { exact: true }).fill(email);
   await google.getByRole('button', { name: 'Sign in with Google.com' }).click();

@@ -1,14 +1,31 @@
 {
   "source": "BayMarin published messages archive",
   "sourceUrl": "https://baymarin.org/messages",
-  "generatedAt": "2026-11-18T18:56:10.306428+00:00",
+  "generatedAt": "2026-12-06T18:50:08.855053+00:00",
   "messages": [
     {
+      "date": "2026-11-29",
+      "dateLabel": "11/29/26 Advent, Week 1",
+      "title": "Advent, Week 1",
+      "speaker": "Dave Robinson",
+      "series": "Advent",
+      "topics": [
+        "Advent & Christmas"
+      ],
+      "audioUrl": "https://static1.squarespace.com/static/61db6ec921c0a76f5b5b2cf0/t/6b0d9bd0050342377a82aa37/1796053990321/Sunday%2C+11.29.26%2C+message%2C+Advent+week+1.m4a",
+      "allowDownload": true
+    },
+    {
       "date": "2026-11-22",
-      "title": "Sunday Message",
+      "dateLabel": "11/22/26 Jacob's Wrestling Match",
+      "title": "Jacob's Wrestling Match",
       "speaker": "Matt Krick",
       "series": "Individual Messages",
-      "audioUrl": "https://static1.squarespace.com/static/61db6ec921c0a76f5b5b2cf0/t/6b050d28d95cce7ac7660e5f/1795493222232/Sunday%2C+11.22.26%2C+message%2C+Matt+K.m4a"
+      "topics": [
+        "Jesus & Scripture"
+      ],
+      "audioUrl": "https://static1.squarespace.com/static/61db6ec921c0a76f5b5b2cf0/t/6b050d28d95cce7ac7660e5f/1795493222232/Sunday%2C+11.22.26%2C+message%2C+Matt+K.m4a",
+      "allowDownload": true
     },
     {
       "date": "2026-11-15",

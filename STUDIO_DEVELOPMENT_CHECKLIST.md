@@ -21,6 +21,10 @@ The Firebase Hosting domain responded during the audit. The form, sermon and gro
 | BGM control | BGM-granted BGM queue, tenant picker, isolated requests and assets, invitation management and approval workflow | Existing external BGM master dashboard integration requires its API or integration contract and credentials. Tenant-by-tenant onboarding and centralized system health and backup controls are pending. |
 | Delivery | Branch checks, a gated staging Hosting preview workflow and an explicit production workflow using Workload Identity Federation | Create protected GitHub environments, grant the deployment identities and validate both deployed environments before release. |
 
+## Public visitor information
+
+The Sunday Directions page hosts a focused crop of [Dominican University's campus map](https://www.dominican.edu/sites/default/files/2026-11/dominican-university-california-campus-map.pdf) with BayMarin's Sunday parking details from [its published Directions page](https://baymarin.org/directions). Use those sources together when reviewing changes to the map or parking guidance.
+
 ## Emulator checks
 
 Install pinned dependencies with `npm ci` and `npm ci --prefix functions`. Run `npm test`, then `npx playwright install chromium` if Chromium is unavailable. Start the full integration suite with:

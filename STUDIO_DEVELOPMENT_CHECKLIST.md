@@ -52,6 +52,13 @@ The test mail server binds to loopback and is used only with the Firebase emulat
 
 BGM can restore the previous structured publication from the request review or withdraw a first publication. For a site release, record the previous Hosting release and Git revision before deploying. If deployment verification fails, stop the release, restore the preceding Hosting version with the approved Firebase account, and redeploy the previous revision of any affected Functions through their protected environment. Preserve Firestore data and preserve the prior rules and indexes for any independently authorized migration.
 
+## First Studio staging deployment
+
+1. A Firebase administrator provisions a separate staging project and Hosting site with a billing account that supports Cloud Functions. Enable Email/Password and Google in Firebase Authentication, authorize the staging Hosting domain, and provision Firestore and Storage. Set the staging sender's `RESEND_API_KEY` and `BAYMARIN_MAIL_FROM` in that project's Secret Manager.
+2. From the reviewed branch, install both sets of pinned dependencies with `npm ci` and `npm ci --prefix functions`. With an authorized staging Firebase CLI session, run `bash scripts/deploy-studio-staging.sh STAGING_PROJECT_ID STAGING_SITE_ID`. The script checks that the site belongs to the project, deploys the Studio backend and staging Hosting, then verifies the served build and authentication configuration. It rejects BayMarin's production target.
+3. Use the verified initial BGM operator account and Application Default Credentials to run `node scripts/seed-studio.cjs STAGING_PROJECT_ID OPERATOR_EMAIL https://STAGING_SITE_ID.web.app`. Invite the authorized tester from **Staff Access** and follow the real inbox checks in the cutover checklist. Keep trial requests and publication inside staging.
+4. Set up the protected `firebase-preview` GitHub environment and its scoped deployment identity before enabling automatic pull request previews. Visitor forms that notify `info@baymarin.org` and third-party integrations are outside this Studio-only staging deployment. Verify live form delivery on the approved Firebase production URL before changing DNS.
+
 ## Custom-domain cutover
 
 ### Before choosing the switch time

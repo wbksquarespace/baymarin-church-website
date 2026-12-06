@@ -6,10 +6,146 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      {
+        "source": "/home",
+        "destination": "/",
+        "type": 301
+      },
+      {
+        "source": "/new-here",
+        "destination": "/?page=new",
+        "type": 301
+      },
+      {
+        "source": "/familycircles",
+        "destination": "/?page=groups",
+        "type": 301
+      },
+      {
+        "source": "/youthkids",
+        "destination": "/?page=kids",
+        "type": 301
+      },
+      {
+        "source": "/ministrypartners",
+        "destination": "/?page=partners",
+        "type": 301
+      },
+      {
+        "source": "/prayerrequest",
+        "destination": "/?page=prayer",
+        "type": 301
+      },
+      {
+        "source": "/calendar",
+        "destination": "https://baymarin.squarespace.com/calendar",
+        "type": 302
+      },
+      {
+        "source": "/links",
+        "destination": "https://baymarin.squarespace.com/links",
+        "type": 302
+      },
+      {
+        "source": "/prayer-team-covenant",
+        "destination": "https://baymarin.squarespace.com/prayer-team-covenant",
+        "type": 302
+      },
+      {
+        "source": "/survey",
+        "destination": "https://baymarin.squarespace.com/survey",
+        "type": 302
+      },
+      {
+        "regex": "^/events/(.+)$",
+        "destination": "https://baymarin.squarespace.com/events/:1*",
+        "type": 302
+      }
+    ],
     "rewrites": [
+      {
+        "source": "/api/forms",
+        "function": {
+          "functionId": "submitForm",
+          "region": "us-west1"
+        }
+      },
+      {
+        "source": "/api/studio/**",
+        "function": {
+          "functionId": "studioApi",
+          "region": "us-west1"
+        }
+      },
+      {
+        "source": "/api/share/email",
+        "function": {
+          "functionId": "emailSermonShare",
+          "region": "us-west1"
+        }
+      },
+      {
+        "source": "/api/messages",
+        "function": {
+          "functionId": "latestMessage",
+          "region": "us-west1"
+        }
+      },
+      {
+        "source": "/api/group-events",
+        "function": {
+          "functionId": "listGroupEvents",
+          "region": "us-west1"
+        }
+      },
+      {
+        "source": "/share",
+        "function": {
+          "functionId": "sermonShare",
+          "region": "us-west1"
+        }
+      },
+      {
+        "source": "/admin{,/**}",
+        "destination": "/studio/index.html"
+      },
+      {
+        "source": "/updates{,/**}",
+        "destination": "/studio/index.html"
+      },
       {
         "source": "**",
         "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "/admin{,/**}",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive"
+          }
+        ]
+      },
+      {
+        "source": "/updates{,/**}",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive"
+          }
+        ]
+      },
+      {
+        "source": "/studio/**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive"
+          }
+        ]
       }
     ]
   },
@@ -31,5 +167,26 @@
   },
   "storage": {
     "rules": "storage.rules"
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "functions": {
+      "port": 5001
+    },
+    "firestore": {
+      "port": 8180
+    },
+    "storage": {
+      "port": 9199
+    },
+    "hosting": {
+      "port": 5000
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
   }
 }

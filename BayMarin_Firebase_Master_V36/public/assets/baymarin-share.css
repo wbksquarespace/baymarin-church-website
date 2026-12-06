@@ -1,0 +1,14 @@
+:root { font: 16px/1.5 system-ui, sans-serif; background: #eff4ed; color: #173d31; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #123e32; padding: .65rem 1rem; }
+header a { display: flex; gap: .5rem; align-items: center; color: white; font-weight: 700; text-decoration: none; max-width: 52rem; margin: auto; }
+header img { width: 3rem; }
+main { margin: 1rem auto; max-width: 52rem; padding: 1rem; }
+article { padding: clamp(1rem, 4vw, 2rem); background: white; border-radius: 1rem; }
+.artwork { border-radius: .6rem; display: block; width: min(100%, 37rem); max-height: 21rem; object-fit: contain; object-position: left; }
+h1 { font-size: clamp(1.8rem, 5vw, 3rem); line-height: 1.15; }
+audio { width: 100%; }
+blockquote { margin-inline: 0; border-left: 3px solid #32624d; padding-left: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.actions a, button { font: inherit; padding: .55rem .8rem; border-radius: 2rem; color: white; background: #174f39; border: 0; text-decoration: none; cursor: pointer; min-height: 2.75rem; }

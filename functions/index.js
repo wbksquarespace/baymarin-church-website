@@ -16,6 +16,9 @@ const {defineSecret}=require("firebase-functions/params");
 const mailKey=defineSecret("RESEND_API_KEY");
 const mailFrom=defineSecret("BAYMARIN_MAIL_FROM");
 const STAFF_EMAIL="info@baymarin.org";
+const localMail=process.env.FUNCTIONS_EMULATOR==="true"&&process.env.BAYMARIN_EMULATOR_MAIL==="true";
+const formMailEndpoint=localMail?"http://127.0.0.1:5003/emails/batch":"https://api.resend.com/emails/batch";
+const formFrom=()=>localMail?"BayMarin Test <studio@example.test>":mailFrom.value();
 const VISIT_TIMEZONE="America/Los_Angeles";
 const VISIT_ADDRESS="Guzman Hall, Dominican University, 50 Acacia Ave, San Rafael, CA 94901";
 const VISIT_MAP="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(VISIT_ADDRESS);
@@ -34,28 +37,33 @@ function checkRate(ip){
  return current.count<=10;
 }
 
-function brandedEmail(title,introduction,content,buttonLabel,buttonHref){
+function brandedEmail(title,introduction,content,buttonLabel,buttonHref,branding){
  const p=(text)=>"<p style=\"font-size:16px;line-height:1.7;color:#27463a;margin:0 0 18px\">"+escapeHtml(text)+"</p>";
  return "<!doctype html><html><body style=\"margin:0;padding:0;background:#edf2ed;font-family:Arial,Helvetica,sans-serif\">"+
- "<div style=\"display:none;max-height:0;overflow:hidden\">A note from your BayMarin community</div>"+
+ "<div style=\"display:none;max-height:0;overflow:hidden\">"+escapeHtml(branding?"A note from Website Studio":"A note from your BayMarin community")+"</div>"+
  "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#edf2ed\"><tr><td align=\"center\" style=\"padding:35px 16px\">"+
  "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"600\" style=\"width:100%;max-width:600px;background:#fff;border-radius:22px;overflow:hidden\">"+
- "<tr><td style=\"background:#123e32;padding:28px 35px;color:#fff;font-size:25px;font-weight:800;letter-spacing:-.7px\">BayMarin<span style=\"font-size:11px;font-weight:400;letter-spacing:2px;display:block;margin-top:8px\">THERE IS ROOM TO BELONG</span></td></tr>"+
+ "<tr><td style=\"background:#123e32;padding:28px 35px;color:#fff;font-size:25px;font-weight:800;letter-spacing:-.7px\">"+escapeHtml(branding||"BayMarin")+"<span style=\"font-size:11px;font-weight:400;letter-spacing:2px;display:block;margin-top:8px\">"+(branding?"WEBSITE STUDIO":"THERE IS ROOM TO BELONG")+"</span></td></tr>"+
  "<tr><td style=\"padding:40px 36px 30px\"><div style=\"color:#42806b;font-size:12px;font-weight:800;letter-spacing:2px;margin-bottom:14px\">"+escapeHtml(introduction)+"</div>"+
  "<h1 style=\"color:#173d31;font-size:37px;line-height:1.13;letter-spacing:-1px;margin:0 0 24px\">"+escapeHtml(title)+"</h1>"+
  content.map(p).join("")+
  (buttonHref?"<p style=\"margin:28px 0\"><a href=\""+escapeHtml(buttonHref)+"\" style=\"background:#143e33;color:#fff;text-decoration:none;border-radius:50px;display:inline-block;padding:15px 24px;font-weight:750\">"+escapeHtml(buttonLabel||"LEARN MORE")+"</a></p>":"")+
- "</td></tr><tr><td style=\"background:#eaf1ec;padding:24px 36px;color:#486655;font-size:13px;line-height:1.65\">BayMarin Church · Sundays at 10:00 AM<br>Guzman Hall, Dominican University · San Rafael, CA<br>Questions? Reply to this email or contact info@baymarin.org</td></tr>"+
+ "</td></tr><tr><td style=\"background:#eaf1ec;padding:24px 36px;color:#486655;font-size:13px;line-height:1.65\">"+
+ (branding?"Powered by BGM":"BayMarin Church · Sundays at 10:00 AM<br>Guzman Hall, Dominican University · San Rafael, CA<br>Questions? Reply to this email or contact info@baymarin.org")+"</td></tr>"+
  "</table></td></tr></table></body></html>";
 }
 function createMail(data){
  const isVisit=data.kind==="visit";
  const isConnect=data.kind==="connect";
  const isGroup=data.kind==="community_group";
- const name=isVisit?string(data.first,80)+" "+string(data.last,80):string(data.name,120);
+ const isStarting=data.kind==="starting_point";
+ const name=isStarting?string(data.first,80)+" "+string(data.last,80):isVisit?string(data.first,80)+" "+string(data.last,80):string(data.name,120);
  const email=string(data.email,200);
- const subject=isVisit?"[VISIT REQUEST] Plan My Visit - BayMarin":isConnect?"[STAY CONNECTED] BayMarin":isGroup?"[COMMUNITY GROUP INTEREST] "+string(data.group,120)+" - BayMarin":"["+(string(data.topic,120)||"GENERAL QUESTION").toUpperCase()+"] BayMarin Website";
- const rows=isVisit?[
+ const subject=isStarting?"[STARTING POINT REGISTRATION] BayMarin":isVisit?"[VISIT REQUEST] Plan My Visit - BayMarin":isConnect?"[STAY CONNECTED] BayMarin":isGroup?"[COMMUNITY GROUP INTEREST] "+string(data.group,120)+" - BayMarin":"["+(string(data.topic,120)||"GENERAL QUESTION").toUpperCase()+"] BayMarin Website";
+ const rows=isStarting?[
+  ["Form type","Starting Point registration"],["Name",name],["Email",email],["Phone",string(data.phone,80)],
+  ["Preferred contact",string(data.preference,20)],["Questions",string(data.message,2500)]
+ ]:isVisit?[
   ["Form type","Plan a Visit"],["Name",name],["Email",email],["Phone",string(data.phone,80)||"Not provided"],
   ["Visit date",string(data.date,20)],["Service",string(data.service,120)],
   ["Location",string(data.location,150)],["Bringing children",string(data.children,30)],
@@ -69,13 +77,16 @@ function createMail(data){
  const cleanName=name.trim().split(/\s+/)[0].replace(/[^\p{L}\p{N}'-]/gu,"").slice(0,50)||"there";
  const acknowledgement=isVisit
  ? "Hi "+cleanName+",\n\nWe're looking forward to welcoming you to BayMarin! We received your request to visit on "+string(data.date,20)+".\n\nGathering: Sunday at 10:00 AM\nWhere: "+VISIT_ADDRESS+"\nDirections: "+VISIT_MAP+"\n\nOur staff team will review your request and aims to respond within 24–48 hours, often sooner. "+(data.reminders===true?"You'll also receive a helpful reminder as Sunday approaches.":"You have not signed up for visit reminder emails.")+"\n\nNeed to change your plans or ask a question? Email info@baymarin.org.\n\nWe're glad you're coming!\nBayMarin Church"
- : "Hi "+cleanName+",\n\nThank you for reaching out to BayMarin Church. We received your "+(isGroup?"Community Group Interest ("+string(data.group,120)+")":isConnect?"Stay Connected":string(data.topic,120)||"General Question")+" form. Someone from our staff team will review it and aim to respond within 24–48 hours, often sooner.\n\nIf your need is urgent, please contact info@baymarin.org directly.\n\nWe're glad you connected with us!\nBayMarin Church";
- const staffMessage={from:mailFrom.value(),to:[STAFF_EMAIL],reply_to:email,
-  subject:subject+" — "+name.trim(),html:"<h2>New "+escapeHtml(isVisit?"visit request":isGroup?"community group interest request":isConnect?"stay connected request":"question")+"</h2><table cellspacing='0' border='0' style='border-collapse:collapse'>"+htmlRows+"</table>"};
- const replyMessage={from:mailFrom.value(),to:[email],reply_to:STAFF_EMAIL,
-  subject:isVisit?"You're welcome at BayMarin — visit confirmation":isConnect?"You're connected with BayMarin":isGroup?"Community group interest received — BayMarin Church":"We received your message — BayMarin Church",
+ : "Hi "+cleanName+",\n\nThank you for reaching out to BayMarin Church. We received your "+(isStarting?"Starting Point registration":isGroup?"Community Group Interest ("+string(data.group,120)+")":isConnect?"Stay Connected":string(data.topic,120)||"General Question")+" form. Someone from our staff team will review it and aim to respond within 24–48 hours, often sooner.\n\nIf your need is urgent, please contact info@baymarin.org directly.\n\nWe're glad you connected with us!\nBayMarin Church";
+ const staffMessage={from:formFrom(),to:[STAFF_EMAIL],reply_to:email,
+  subject:subject+" — "+name.trim(),html:"<h2>New "+escapeHtml(isStarting?"Starting Point registration":isVisit?"visit request":isGroup?"community group interest request":isConnect?"stay connected request":"question")+"</h2><table cellspacing='0' border='0' style='border-collapse:collapse'>"+htmlRows+"</table>"};
+ const replyMessage={from:formFrom(),to:[email],reply_to:STAFF_EMAIL,
+  subject:isStarting?"Starting Point registration received — BayMarin":isVisit?"You're welcome at BayMarin — visit confirmation":isConnect?"You're connected with BayMarin":isGroup?"Community group interest received — BayMarin Church":"We received your message — BayMarin Church",
   text:acknowledgement,
-  html:isVisit?brandedEmail("We look forward to welcoming you!","YOUR VISIT IS ON OUR CALENDAR",[
+  html:isStarting?brandedEmail("We'll be in touch about Starting Point","STARTING POINT REGISTRATION",[
+   "Hi "+cleanName+", we received your Starting Point registration.",
+   "Our team will follow up with the next available date."
+  ],"EXPLORE BAYMARIN","https://baymarin.org/?page=starting-point"):isVisit?brandedEmail("We look forward to welcoming you!","YOUR VISIT IS ON OUR CALENDAR",[
    "Hi "+cleanName+", thanks for planning a visit to BayMarin on "+string(data.date,20)+".",
    "Sunday gathering: 10:00 AM at "+VISIT_ADDRESS+".",
    "Come as you are. You don't need to know anyone or have everything figured out. Our team will review your request and aims to respond within 24–48 hours.",
@@ -102,7 +113,11 @@ exports.submitForm=onRequest({region:"us-west1",cors:["https://bay-marin-church-
  if(req.method!=="POST")return bad(res,405,"Method not allowed.");
  const origin=req.get("origin");
  if(origin){let host="";try{host=new URL(origin).hostname;}catch(e){}
-   if(!allowedHosts.has(host))return bad(res,403,"This origin is not authorized.");
+   const project=process.env.GCLOUD_PROJECT||"bay-marin-church-website";
+   const emulator=process.env.FUNCTIONS_EMULATOR==="true"&&["127.0.0.1","localhost"].includes(host);
+   const firebaseHost=host===project+".web.app"||host===project+".firebaseapp.com"||
+    (host.startsWith(project+"--")&&/^[a-z0-9-]+\.web\.app$/.test(host));
+   if(!allowedHosts.has(host)&&!emulator&&!firebaseHost)return bad(res,403,"This origin is not authorized.");
  }
  const ct=req.get("content-type")||"";
  if(!ct.toLowerCase().includes("application/json"))return bad(res,415,"Unsupported content type.");
@@ -111,7 +126,8 @@ exports.submitForm=onRequest({region:"us-west1",cors:["https://bay-marin-church-
  if(string(data.website,200))return bad(res,400,"Unable to submit this request.");
  if(!checkRate(req.ip||"unknown"))return bad(res,429,"Too many messages. Please try again later.");
  const isVisit=data.kind==="visit",isQuestion=data.kind==="question",isConnect=data.kind==="connect",isGroup=data.kind==="community_group";
- if(!isVisit&&!isQuestion&&!isConnect&&!isGroup)return bad(res,400,"Unknown form type.");
+ const isStarting=data.kind==="starting_point";
+ if(!isVisit&&!isQuestion&&!isConnect&&!isGroup&&!isStarting)return bad(res,400,"Unknown form type.");
  const email=string(data.email,200);
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return bad(res,400,"Please enter a valid email address.");
  if(isVisit){
@@ -128,6 +144,9 @@ exports.submitForm=onRequest({region:"us-west1",cors:["https://bay-marin-church-
   if(!string(data.first,80)||!string(data.last,80)||!/^\d{4}-\d{2}-\d{2}$/.test(string(data.date,20))||
     !string(data.service,120)||!string(data.location,150)||!["Yes","No","Not sure"].includes(string(data.children,30)))
     return bad(res,400,"Please complete all required visit fields.");
+ }else if(isStarting){
+   if(!string(data.first,80)||!string(data.last,80)||!string(data.phone,80)||!["Email","Phone"].includes(data.preference)||!/^[-a-f0-9]{36}$/.test(data.submissionId||""))
+    return bad(res,400,"Please complete the required registration fields.");
  }else if(!string(data.name,120)||(isQuestion&&!string(data.message,2500)))
   return bad(res,400,"Please include your name and question.");
  if(isGroup&&!["Family Circles","Men & Community","Women & Community","Faith & Conversation","Neighbors & Friends","Serve Together","Not sure — help me find a group"].includes(string(data.group,120)))
@@ -135,13 +154,30 @@ exports.submitForm=onRequest({region:"us-west1",cors:["https://bay-marin-church-
  try{
 
    const messages=createMail(data);
-   const response=await fetch("https://api.resend.com/emails/batch",{
-    method:"POST",headers:{"Authorization":"Bearer "+mailKey.value(),"Content-Type":"application/json"},
-    body:JSON.stringify(messages),signal:AbortSignal.timeout(12000)
+   let registration;
+   const headers={"Authorization":"Bearer "+(localMail?"emulator-only":mailKey.value()),"Content-Type":"application/json"};
+   if(isStarting){
+     const datastore=getFirestore();
+     registration=datastore.collection("studio_tenants").doc("baymarin").collection("registrations").doc(data.submissionId);
+     const details={first:string(data.first,80),last:string(data.last,80),email,phone:string(data.phone,80),
+       preference:data.preference,message:string(data.message,2500)};
+     const fingerprint=crypto.createHash("sha256").update(JSON.stringify(details)).digest("hex");
+     const existing=await datastore.runTransaction(async tx=>{
+       const snapshot=(await tx.get(registration)).data();
+       if(!snapshot)tx.create(registration,{...details,fingerprint,createdAt:new Date().toISOString(),delivery:"pending"});
+       return snapshot;
+     });
+     if(existing?.fingerprint && existing.fingerprint!==fingerprint)return bad(res,409,"This registration changed. Please reopen the form to submit a new request.");
+     if(existing?.delivery==="accepted")return res.json({ok:true,message:"Your Starting Point registration was already received."});
+     headers["Idempotency-Key"]="starting-point-"+data.submissionId;
+   }
+   const response=await fetch(formMailEndpoint,{
+    method:"POST",headers,body:JSON.stringify(messages),signal:AbortSignal.timeout(12000)
    });
    if(!response.ok){console.error("Email provider rejected request; status:",response.status);return bad(res,503,"We couldn't confirm delivery. Please try again shortly.");}
    const result=await response.json();
    if(!Array.isArray(result.data)||result.data.length!==2)return bad(res,503,"We couldn't confirm both messages were accepted.");
+   if(registration)await registration.update({delivery:"accepted"});
    // Never schedule automated reminders unless the visitor deliberately opts in.
    if(isVisit&&data.reminders===true){
      const visitDate=string(data.date,20);
@@ -466,3 +502,54 @@ exports.listGroupEvents=onRequest({region:"us-west1",cors:[...allowedHosts].map(
   res.json({ok:true,events});
  }catch(e){console.error("listGroupEvents",e);bad(res,500,"Events are temporarily unavailable")}
 });
+
+const {studioHandler,processStudio}=require("./studio");
+exports.studioApi=onRequest({region:"us-west1",cors:false,maxInstances:8,timeoutSeconds:60},studioHandler());
+exports.processStudio=onSchedule({schedule:"every 2 minutes",region:"us-west1",secrets:[mailFrom,mailKey],maxInstances:1,timeoutSeconds:180},
+ async()=>processStudio(async(record,key)=>{
+  const body=[`Hi ${record.greeting},`,record.description,"Blue Group Media Client Services","Powered by BGM"];
+  try{
+   const response=await fetch("https://api.resend.com/emails",{
+    method:"POST",headers:{Authorization:"Bearer "+mailKey.value(),"Content-Type":"application/json","Idempotency-Key":key},
+    body:JSON.stringify({from:mailFrom.value(),to:[record.to],subject:record.title,text:body.join("\n\n"),
+     html:brandedEmail(record.title,"WEBSITE STUDIO",body,"OPEN WEBSITE STUDIO",record.link,record.brand)}),signal:AbortSignal.timeout(12000)
+   });
+   return response.ok;
+  }catch(error){console.error("Studio mail unavailable",error.name);return false;}
+ }));
+
+const {serveShare,shareByEmail}=require("./sermon-share");
+const turnstileSecret=defineSecret("BAYMARIN_SHARE_TURNSTILE_SECRET");
+exports.sermonShare=onRequest({region:"us-west1",cors:false,maxInstances:4,timeoutSeconds:20},serveShare);
+exports.emailSermonShare=onRequest({region:"us-west1",cors:false,secrets:[mailKey,mailFrom,turnstileSecret],maxInstances:3,timeoutSeconds:25},async(req,res)=>{
+ res.set("Cache-Control","no-store");
+ try{
+  await shareByEmail(req,async({recipient,name,note,message,link,artwork})=>{
+   const intro=[name+" shared this message with you.",message.title+" · "+(message.speaker||"BayMarin Church"),note].filter(Boolean);
+   const html=brandedEmail(message.title,"A MESSAGE FROM BAYMARIN CHURCH",intro,"LISTEN NOW",link)
+    .replace("</h1>","</h1><img alt='' style='display:block;width:100%;border-radius:12px;margin-bottom:20px' src='"+escapeHtml(artwork)+"'>");
+   const result=await fetch("https://api.resend.com/emails",{
+    method:"POST",headers:{Authorization:"Bearer "+mailKey.value(),"Content-Type":"application/json"},
+    body:JSON.stringify({from:mailFrom.value(),to:[recipient],subject:"A BayMarin message from "+name.replace(/[\r\n]/g," "),text:intro.join("\n\n")+"\n\n"+link,html}),
+    signal:AbortSignal.timeout(10000)
+   });
+   if(!result.ok)throw new Error("Email delivery unavailable");
+  },turnstileSecret.value());
+  res.json({ok:true});
+ }catch(error){
+  const valid=typeof error.code==="number"&&error.code>=400&&error.code<500;
+  if(!valid)console.error("Sermon email delivery failed",error.name);
+  return bad(res,valid?error.code:503,valid?error.message:"Email share is temporarily unavailable.");
+ }
+});
+
+const {syncChurchCenter}=require("./planning-center");
+const planningCalendarAppId=defineSecret("BAYMARIN_PLANNING_CALENDAR_APP_ID");
+const planningCalendarSecret=defineSecret("BAYMARIN_PLANNING_CALENDAR_SECRET");
+exports.syncStudioCalendar=onSchedule({schedule:"every 6 hours",region:"us-west1",secrets:[planningCalendarAppId,planningCalendarSecret],
+ maxInstances:1,timeoutSeconds:150},async()=>syncChurchCenter(planningCalendarAppId.value(),planningCalendarSecret.value()));
+
+const {syncInbox}=require("./studio-inbox");
+const studioGmail=defineSecret("BGM_STUDIO_GMAIL_OAUTH");
+exports.syncStudioInbox=onSchedule({schedule:"every 5 minutes",region:"us-west1",secrets:[studioGmail],maxInstances:1,timeoutSeconds:300},
+ async()=>syncInbox(JSON.parse(studioGmail.value())));

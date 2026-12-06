@@ -55,11 +55,12 @@ h1 em{color:#689878;font:italic 400 1em/1 Georgia,serif}
 .footer-note{margin-top:25px;color:var(--muted);font-size:13px}
 @media(max-width:860px){.layout{grid-template-columns:1fr}}@media(max-width:560px){.pair,.options{grid-template-columns:1fr}.panel{padding:21px 17px}.head-actions{gap:7px}.head-actions a{display:none}h1{font-size:49px}}
 </style>
+<link rel="icon" href="/assets/baymarin-tree-green.svg"><link rel="stylesheet" href="/assets/baymarin-arrows.css">
 </head>
 <body>
 <header>
- <div class="logo">baymarin<small>CHURCH · MEDIA TEAM</small></div>
- <div class="head-actions"><a href="/" target="_blank" rel="noopener">View website ↗</a><span id="authLabel" style="font-size:12px;color:#cde5d3">Not signed in</span><button id="signOut" type="button" hidden>Sign out</button></div>
+ <div style="display:flex;align-items:center;gap:.4rem"><img width="40" height="40" src="/assets/baymarin-tree-white.svg" alt=""><div class="logo">baymarin<small>CHURCH · MEDIA TEAM</small></div></div>
+ <div class="head-actions"><a href="/" target="_blank" rel="noopener">View website <span class="bm-arrow bm-arrow-external" aria-hidden="true"></span></a><span id="authLabel" style="font-size:12px;color:#cde5d3">Not signed in</span><button id="signOut" type="button" hidden>Sign out</button></div>
 </header>
 <main>
  <div class="kicker">BAYMARIN · WEEKLY TEACHING</div>
@@ -107,7 +108,7 @@ h1 em{color:#689878;font:italic 400 1em/1 Georgia,serif}
        <label><input id="shareResources" type="checkbox" checked>Show public notes and slides when attached</label>
        <label><input id="allowTranscript" type="checkbox" checked>Show approved transcript when attached</label>
        </div><small class="hint">Recommended: allow sharing by default. Downloads can be turned off for guest speakers or restricted material with their permission.</small></div>
-      <div class="buttons"><button class="btn light" id="previewBtn" type="button">Update preview</button><button class="btn primary" id="stageBtn" type="submit">Save Uploads for Review →</button></div>
+      <div class="buttons"><button class="btn light" id="previewBtn" type="button">Update preview</button><button class="btn primary" id="stageBtn" type="submit">Save Uploads for Review <span class="bm-arrow" aria-hidden="true"></span></button></div>
       <p id="notice" role="status" aria-live="polite"></p>
      </form>
     </div>
@@ -120,14 +121,14 @@ h1 em{color:#689878;font:italic 400 1em/1 Georgia,serif}
      <div id="reviewArt" class="preview-art" style="margin:20px 0"><span>BAYMARIN CHURCH</span></div>
      <div class="reviewfiles" id="reviewLinks"></div>
      <label class="confirm-check"><input id="approvalCheck" type="checkbox">I have reviewed the audio, title, series, speaker, artwork, notes, slides and permissions. I approve this message for public release.</label>
-     <div class="buttons"><button class="btn primary" id="finalizeBtn" type="button" disabled>Approve & Publish Everywhere →</button><button class="btn outline" type="button" id="startAgain">Start another message</button></div>
+     <div class="buttons"><button class="btn primary" id="finalizeBtn" type="button" disabled>Approve & Publish Everywhere <span class="bm-arrow" aria-hidden="true"></span></button><button class="btn outline" type="button" id="startAgain">Start another message</button></div>
      <p class="hint">Once approved, the message becomes available in BayMarin's library and RSS podcast feed. Spotify must already be linked to that feed and may take time to refresh.</p>
      <p id="reviewNotice" role="status" aria-live="polite"></p>
     </div>
     <div id="successArea" hidden>
      <div class="kicker">APPROVED & PUBLISHED</div><h2>Message published.</h2>
      <p>Your approved sermon is now available to the public library and church podcast feed. A confirmation email has been requested.</p>
-     <div class="buttons"><a class="btn primary" id="libraryLink" href="/#messages" target="_blank" rel="noopener">View in Message Library ↗</a><a class="btn light" id="feedLink" href="https://us-west1-bay-marin-church-website.cloudfunctions.net/sermonFeed" target="_blank" rel="noopener">View Podcast Feed ↗</a></div>
+     <div class="buttons"><a class="btn primary" id="libraryLink" href="/#messages" target="_blank" rel="noopener">View in Message Library <span class="bm-arrow bm-arrow-external" aria-hidden="true"></span></a><a class="btn light" id="feedLink" href="https://us-west1-bay-marin-church-website.cloudfunctions.net/sermonFeed" target="_blank" rel="noopener">View Podcast Feed <span class="bm-arrow bm-arrow-external" aria-hidden="true"></span></a></div>
      <p id="publishNote" class="hint"></p><button class="btn outline" id="addNew" type="button" style="margin-top:18px">Upload another message</button>
     </div>
    </section>
@@ -306,7 +307,7 @@ async function openDraft(id){
   $("reviewAudioInfo").textContent="Stored audio · "+(m.audioBytes/1024/1024).toFixed(1)+" MB. Listen carefully before approving.";
   $("reviewLinks").replaceChildren();
   for(const [url,title] of [[m.notesUrl,"Sermon notes"],[m.slidesUrl,"Slide deck"],[m.transcriptUrl,"Transcript"],[m.seriesArtworkUrl,"Series artwork"]]){
-   if(!url)continue;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="View "+title+" ↗";$("reviewLinks").append(a);
+   if(!url)continue;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="View "+title+" ";const arrow=document.createElement("span");arrow.className="bm-arrow bm-arrow-external";arrow.setAttribute("aria-hidden","true");a.append(arrow);$("reviewLinks").append(a);
   }
   $("reviewArt").replaceChildren();if(m.artworkUrl||m.seriesArtworkUrl){const image=document.createElement("img");image.src=m.artworkUrl||m.seriesArtworkUrl;image.alt="Approved message artwork";$("reviewArt").append(image);}else $("reviewArt").textContent="BAYMARIN CHURCH";
   $("approvalCheck").checked=false;$("finalizeBtn").disabled=true;

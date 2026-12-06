@@ -2,15 +2,6 @@ name: Deploy BayMarin Sermon Publishing Backend
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'functions/index.js'
-      - 'functions/package.json'
-      - 'storage.rules'
-      - 'firestore.rules'
-      - 'firestore.indexes.json'
-      - '.github/workflows/deploy-sermon-backend.yml'
 
 permissions:
   contents: read
@@ -22,6 +13,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy secured sermon API and Firebase rules
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: sermon-production
     steps:

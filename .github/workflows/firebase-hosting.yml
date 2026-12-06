@@ -37,7 +37,7 @@ jobs:
       - name: Test with Firebase emulators
         env:
           BAYMARIN_EMULATOR_MAIL: 'true'
-        run: npx firebase emulators:exec --only auth,firestore,storage,functions,hosting --project demo-baymarin "npm run test:integration && npm run test:browser"
+        run: npx firebase emulators:exec --only auth,firestore,storage,functions,hosting --project demo-baymarin "bash scripts/verify-hosting.sh http://127.0.0.1:5000 demo-baymarin && npm run test:integration && npm run test:browser"
   preview:
     needs: verify
     if: vars.FIREBASE_PREVIEW_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -71,4 +71,9 @@ jobs:
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
       - name: Create configuration for the designated preview site
         run: node -e 'const fs = require("node:fs"); const c = require("./firebase.json"); c.hosting.site = process.env.PREVIEW_SITE; fs.writeFileSync("firebase.preview.json", JSON.stringify(c));'
-      - run: npx firebase hosting:channel:deploy "pr-$PR_NUMBER" --project "$PREVIEW_PROJECT" --config firebase.preview.json --expires 7d --non-interactive
+      - name: Deploy and verify the Firebase preview
+        run: |
+          npx firebase hosting:channel:deploy "pr-$PR_NUMBER" --project "$PREVIEW_PROJECT" --config firebase.preview.json --expires 7d --non-interactive --json > "$RUNNER_TEMP/firebase-preview.json"
+          PREVIEW_URL="$(jq -er --arg site "$PREVIEW_SITE" '.result[$site].url' "$RUNNER_TEMP/firebase-preview.json")"
+          bash scripts/verify-hosting.sh "$PREVIEW_URL" "$PREVIEW_PROJECT"
+          printf 'Firebase preview: %s\n' "$PREVIEW_URL" >> "$GITHUB_STEP_SUMMARY"

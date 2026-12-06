@@ -162,7 +162,8 @@ async function renderUpdate(root, type = 'website') {
   form.elements.type.value = type;
   selectOptions(form.elements.location, profile.locations.map(location => [location, location]));
   form.elements.location.value = type === 'event' && profile.locations.includes('Events') ? 'Events' : profile.locations.at(-1);
-  selectOptions(form.elements.email, [[profile.email, profile.email]]);
+  const options = form.querySelector('#update-options');
+  options.open = type !== 'website';
   const sync = () => proposalFields(form.querySelector('#proposal'), form.elements.type.value);
   form.elements.type.addEventListener('change', sync);
   sync();
@@ -183,18 +184,35 @@ async function renderUpdate(root, type = 'website') {
         attached ??= await uploadFiles(form.elements.files.files);
         const result = await api('request', { data: {
           id: submissionId, type: values.type, channel: control?.value || 'studio', details: values.details,
-          location: values.location, email: values.email, requestedAt: iso(values.requestedAt), expiresAt: iso(values.expiresAt),
+          location: values.location, requestedAt: iso(values.requestedAt), expiresAt: iso(values.expiresAt),
           supportingUrl: values.supportingUrl, files: [...attached, ...library], proposal: draft(values)
         } });
-        await show('history', result.requestId);
-        status('Your request was received.');
+        try {
+          await show('history', result.requestId);
+          status('Your request was received. Follow it in Recent Updates.');
+        } catch {
+          const receipt = section('Your request was received.');
+          receipt.append(el('p', 'Open Recent Updates to check its status.'),
+            button('Open Recent Updates', () => show('history')));
+          if (root.isConnected) root.replaceChildren(receipt);
+        }
       } finally {
         submit.forEach(node => { node.disabled = false; });
       }
     });
   });
-  const assets = await api('assets');
-  selectOptions(form.elements.library, assets.items.filter(asset => asset.approved).map(asset => [asset.id, asset.name]));
+  const library = form.elements.library;
+  let libraryLoaded = false;
+  options.addEventListener('toggle', async () => {
+    if (!options.open || libraryLoaded) return;
+    libraryLoaded = true;
+    try {
+      const { items } = await api('assets');
+      selectOptions(library, items.filter(asset => asset.approved).map(asset => [asset.id, asset.name]));
+    } catch {
+      libraryLoaded = false;
+    }
+  });
 }
 function requestCard(record) {
   const card = el('article');
@@ -509,7 +527,8 @@ async function session(user) {
   const path = location.pathname;
   const adminRoutes = { updates: 'history', messages: 'sermons', events: 'events', media: 'media', announcements: 'announcements', account: 'account' };
   const request = query.get('request');
-  await show(request ? 'history' : path.startsWith('/updates') ? 'update' : adminRoutes[path.split('/')[2]] || 'dashboard', request);
+  const landing = profile.role === 'pastor' || path.startsWith('/updates') ? 'update' : 'dashboard';
+  await show(request ? 'history' : adminRoutes[path.split('/')[2]] || landing, request);
 }
 const login = $('login-form');
 const access = $('account-access-form');

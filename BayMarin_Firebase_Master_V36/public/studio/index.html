@@ -72,24 +72,30 @@
     <section>
       <h1>Tell us what you need</h1>
       <form id="update-form">
-        <div class="pair">
-          <label>Update type <select name="type"><option value="website">Website update</option><option value="event">Event</option><option value="announcement">Announcement</option></select></label>
-          <label>Website location <select name="location" required></select></label>
-        </div>
-        <label>Describe your update <textarea name="details" rows="5" maxlength="6000" required></textarea></label>
+        <label>Describe your update <textarea name="details" rows="4" maxlength="6000" required aria-describedby="update-example"></textarea></label>
+        <p class="form-note" id="update-example">For example, “Please add a note to the homepage that we’ll meet at 10 AM on Christmas Eve.”</p>
         <div class="actions"><button type="button" class="secondary" data-dictate>Dictate update</button></div>
         <p class="voice-feedback" role="status"></p>
-        <fieldset id="proposal" hidden></fieldset>
-        <label>Supporting link <input name="supportingUrl" type="url" placeholder="https://"></label>
-        <div class="pair">
-          <label>Desired publication <input name="requestedAt" type="datetime-local"></label>
-          <label>Optional expiration <input name="expiresAt" type="datetime-local"></label>
-        </div>
-        <label>Notification email <select name="email" required></select></label>
-        <label>Attach files <input name="files" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.pptx,.mp3,.m4a,.mp4"></label>
-        <label>Reuse approved library assets <select name="library" multiple></select></label>
-        <p>Attach up to six files, 8 MB each.</p>
-        <div class="actions"><button type="submit" name="channel" value="studio">Submit My Update</button><button type="submit" name="channel" value="bgm">Send to Blue Group Media</button></div>
+        <details id="update-options">
+          <summary>Add a page, date, or attachment</summary>
+          <div class="update-option-fields">
+            <div class="pair">
+              <label>Update type <select name="type"><option value="website">Website update</option><option value="event">Event</option><option value="announcement">Announcement</option></select></label>
+              <label>Website location <select name="location" required></select></label>
+            </div>
+            <fieldset id="proposal" hidden></fieldset>
+            <label>Supporting link <input name="supportingUrl" type="url" placeholder="https://"></label>
+            <div class="pair">
+              <label>Desired publication <input name="requestedAt" type="datetime-local"></label>
+              <label>Optional expiration <input name="expiresAt" type="datetime-local"></label>
+            </div>
+            <label>Attach files <input name="files" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.pptx,.mp3,.m4a,.mp4"></label>
+            <label>Reuse approved library assets <select name="library" multiple></select></label>
+            <p class="form-note">Attach up to six files, 8 MB each.</p>
+          </div>
+        </details>
+        <div class="actions"><button type="submit" name="channel" value="studio">Submit My Update</button><button type="submit" class="secondary" name="channel" value="bgm">Send to Blue Group Media</button></div>
+        <p class="form-note">Blue Group Media reviews your request before anything changes on the website.</p>
       </form>
     </section>
   </template>

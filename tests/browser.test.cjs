@@ -260,7 +260,7 @@ test('the welcome video loads actual media metadata', { timeout: 30000 }, () => 
   assert.ok(await page.locator('#bmWelcomeVideo').evaluate(video => video.duration > 0));
 }));
 
-test('invited staff set up and reset their password, sign in with email or Google, and submit an update', { timeout: 60000 }, () => browserTest(async browser => {
+test('a newly invited pastor sets up and verifies their account, submits a change, and can sign in again', { timeout: 75000 }, () => browserTest(async browser => {
   process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
   process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8180';
   const firebase = require('node:module').createRequire(require.resolve('../functions/package.json'));
@@ -270,48 +270,82 @@ test('invited staff set up and reset their password, sign in with email or Googl
   initializeApp({ projectId: 'demo-baymarin' });
   const email = 'browser-' + randomUUID() + '@example.test';
   const password = 'test-emulator-only-9!';
-  const user = await getAuth().createUser({ email, password: randomUUID(), emailVerified: true });
-  const tenant = getFirestore().doc('studio_tenants/baymarin');
+  const database = getFirestore();
+  const tenant = database.doc('studio_tenants/baymarin');
   await tenant.set({ active: true, name: 'BayMarin', publicUrl: origin });
-  await tenant.collection('members').doc(user.uid).set({ email, active: true, name: 'Test Staff', role: 'ministry' });
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
   const authOrigin = 'http://127.0.0.1:9099';
-  async function changePassword(newPassword) {
+  async function authAction(action, body) {
+    const response = await fetch(authOrigin + '/identitytoolkit.googleapis.com/v1/accounts:' + action + '?key=fake-api-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    assert.equal(response.status, 200);
+    return response.json();
+  }
+  async function emailCode(requestType) {
     const response = await fetch(authOrigin + '/emulator/v1/projects/demo-baymarin/oobCodes');
     assert.equal(response.status, 200);
     const { oobCodes } = await response.json();
-    const { oobCode } = oobCodes.find(code => code.email === email && code.requestType === 'PASSWORD_RESET');
-    const reset = await fetch(authOrigin + '/identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=fake-api-key', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ oobCode, newPassword })
-    });
-    assert.equal(reset.status, 200);
+    const code = oobCodes.findLast(code => code.email === email && code.requestType === requestType);
+    assert.ok(code, 'The Firebase emulator queued the ' + requestType + ' action.');
+    return code.oobCode;
   }
-  await page.goto(origin + '/updates', { waitUntil: 'domcontentloaded' });
+  const operator = await getAuth().createUser({ email: 'operator-' + randomUUID() + '@example.test', password, emailVerified: true });
+  await database.doc('studio_bgm/' + operator.uid).set({ active: true });
+  const { idToken } = await authAction('signInWithPassword', { email: operator.email, password, returnSecureToken: true });
+  const invite = await fetch(origin + '/api/studio/invite?tenant=baymarin', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + idToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, name: 'Pastor Test', role: 'pastor' })
+  });
+  assert.equal(invite.status, 200, await invite.text());
+  const user = await getAuth().getUserByEmail(email);
+  assert.equal(user.emailVerified, false);
+
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
+  await page.goto(origin + '/admin', { waitUntil: 'domcontentloaded' });
   assert.ok(await page.getByRole('button', { name: 'Sign in with Google' }).isVisible());
   await page.getByRole('button', { name: 'Set up an account' }).click();
   await page.getByRole('heading', { name: 'Set up your account' }).waitFor();
   await page.getByRole('textbox', { name: 'Email address', exact: true }).fill(email);
   await page.getByRole('button', { name: 'Send setup link' }).click();
   await page.getByText('If your account is ready to set up', { exact: false }).waitFor();
-  await changePassword('test-emulator-initial-3!');
+  await authAction('resetPassword', { oobCode: await emailCode('PASSWORD_RESET'), newPassword: 'test-emulator-initial-3!' });
   await page.getByRole('button', { name: 'Back to sign in' }).click();
   await page.getByRole('button', { name: 'Forgot password?' }).click();
   await page.getByRole('heading', { name: 'Reset your password' }).waitFor();
   assert.equal(await page.getByRole('textbox', { name: 'Email address', exact: true }).inputValue(), email);
   await page.getByRole('button', { name: 'Send reset link' }).click();
   await page.getByText('If an account uses this email address', { exact: false }).waitFor();
-  await changePassword(password);
+  await authAction('resetPassword', { oobCode: await emailCode('PASSWORD_RESET'), newPassword: password });
   await page.getByRole('button', { name: 'Back to sign in' }).click();
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await page.getByRole('heading', { name: 'Tell us what you need' }).waitFor({ timeout: 20000 });
+  const verify = page.getByRole('heading', { name: 'Verify your email' });
+  const update = page.getByRole('heading', { name: 'Tell us what you need' });
+  await verify.or(update).waitFor({ timeout: 20000 });
+  if (await verify.isVisible()) {
+    await page.getByRole('button', { name: 'Send verification email' }).click();
+    await page.getByText('Check your inbox for a verification link.').waitFor();
+    await authAction('update', { oobCode: await emailCode('VERIFY_EMAIL') });
+    await page.getByRole('button', { name: 'I verified my email' }).click();
+  }
+  await update.waitFor({ timeout: 20000 });
+  assert.equal((await getAuth().getUser(user.uid)).emailVerified, true);
+  assert.ok(await page.locator('#update-options').evaluate(details => !details.open));
   await page.getByLabel('Describe your update').fill('Please change the photograph on the Sundays page.');
   await page.getByRole('button', { name: 'Submit My Update' }).click();
-  await page.getByText('Your request was received.').waitFor();
+  await page.getByText('Your request was received.', { exact: false }).waitFor();
   await page.getByText('Awaiting BGM Approval', { exact: false }).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  const receipt = await tenant.collection('requests').where('owner', '==', user.uid).get();
+  assert.equal(receipt.size, 1);
+  assert.equal(receipt.docs[0].get('location'), 'Sundays');
+  const emails = await tenant.collection('outbox').where('to', '==', email).get();
+  assert.deepEqual(emails.docs.map(doc => doc.get('title')).sort(), [
+    'We received your website update', 'Welcome to Website Studio', 'Your Website Studio invitation'
+  ]);
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   // The emulator widget works without its decorative CDN scripts and styles.

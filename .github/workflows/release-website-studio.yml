@@ -71,9 +71,7 @@ jobs:
       - name: Verify deployed Hosting routes
         run: |
           BASE="https://$PROJECT_ID.web.app"
-          curl --fail --retry 5 --retry-all-errors "$BASE/admin" --output "$RUNNER_TEMP/baymarin-admin.html"
-          grep -F 'BayMarin Website Studio' "$RUNNER_TEMP/baymarin-admin.html"
-          curl --fail --retry 5 --retry-all-errors "$BASE/api/studio/public" | jq -e '.items | type == "array"'
+          bash scripts/verify-hosting.sh "$BASE" "$PROJECT_ID"
           curl --fail --retry 5 --retry-all-errors "$BASE/api/messages" | jq -e '.ok and (.messages | type == "array")'
           curl --fail --retry 5 --retry-all-errors "$BASE/api/group-events" | jq -e '.ok and (.events | type == "array")'
           test "$(curl -sS -o /dev/null -w '%{http_code}' "$BASE/api/forms")" = 405

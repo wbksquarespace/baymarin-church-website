@@ -25,6 +25,10 @@ section, article, details { border: 1px solid var(--border); border-radius: .9re
 article, details { padding: .95rem; margin-block: .6rem; }
 article > :first-child { margin-top: 0; }
 form { display: grid; gap: .85rem; max-width: 48rem; }
+.form-note { margin: 0; color: #3d5d4e; font-size: .9rem; }
+#update-options { margin: 0; padding: .65rem .85rem; }
+#update-options summary { cursor: pointer; font-weight: 650; }
+.update-option-fields { display: grid; gap: .85rem; margin-top: .85rem; }
 fieldset { border: 1px solid var(--border); border-radius: .65rem; margin: 0; padding: .8rem; min-width: 0; display: grid; gap: .7rem; }
 label { display: grid; gap: .25rem; font-weight: 600; min-width: 0; }
 input, select, textarea, button, .button { font: inherit; }

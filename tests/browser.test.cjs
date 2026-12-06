@@ -125,8 +125,10 @@ test('first-time and returning visitors can find Sunday logistics and member res
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
   const hero = page.locator('.hero');
-  await hero.getByText('Sundays at 10 AM', { exact: true }).waitFor();
-  await hero.getByText('Guzman Hall, San Rafael', { exact: true }).waitFor();
+  const banner = page.locator('.topline');
+  await banner.getByText('Sundays at 10:00 AM', { exact: true }).waitFor();
+  await banner.getByText('Guzman Hall · San Rafael', { exact: true }).waitFor();
+  assert.equal(await hero.getByText(/Sundays at 10/).count(), 0);
   await hero.getByText(/coming back after a while.*No RSVP needed/).waitFor();
   assert.equal(await hero.getByRole('link', { name: 'Directions & parking' }).getAttribute('href'), '/directions');
   await hero.getByRole('link', { name: 'What to Expect on Sunday' }).click();

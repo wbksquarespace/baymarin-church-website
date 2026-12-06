@@ -89,13 +89,19 @@ test('Sunday visitors can open Directions, choose a map app, and find arrival de
     ['Google Maps', 'www.google.com', 'destination'],
     ['Waze', 'www.waze.com', 'q']
   ]) {
-    const link = new URL(await apps.getByRole('link', { name: label }).getAttribute('href'));
+    const app = apps.getByRole('link', { name: label, exact: true });
+    const link = new URL(await app.getAttribute('href'));
     assert.equal(link.hostname, host);
     assert.match(link.searchParams.get(parameter), /50 Acacia Avenue, San Rafael/);
+    const arrow = app.locator('.bm-arrow-external[aria-hidden="true"]');
+    assert.ok(await arrow.isVisible());
+    assert.equal(await arrow.evaluate(el => getComputedStyle(el, '::after').borderTopColor), 'rgb(23, 79, 57)');
   }
   await page.getByText('1475 Grand Avenue', { exact: false }).waitFor();
   await page.getByText('A Welcome Team volunteer can show you the stairs or elevator.', { exact: false }).waitFor();
-  await page.getByText('Coming northbound', { exact: true }).click();
+  const northbound = page.getByText('Coming northbound', { exact: true });
+  await northbound.click();
+  assert.equal(await northbound.locator('.bm-arrow-chevron').evaluate(el => getComputedStyle(el).rotate), '180deg');
   await page.getByText('turn right onto Belle Avenue', { exact: false }).waitFor();
   await page.getByRole('button', { name: 'Plan your visit' }).click();
   await page.getByRole('dialog', { name: 'Plan your first visit.' }).waitFor();

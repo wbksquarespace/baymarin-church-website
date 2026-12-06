@@ -158,12 +158,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .35rem;
+  gap: .6rem;
   margin: 0;
   min-height: 44px;
   padding: .65rem .85rem;
   color: #174f39;
   border: 1px solid #8cae9e;
+}
+#pagePanel .bm-directions-apps .bm-arrow {
+  margin-inline: .12rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 .2rem #d9e7dd;
+  background: #d9e7dd;
 }
 #pagePanel .bm-directions-apps .pill:hover { background: #e5ede6; }
 .bm-directions-parking { background: #e5ede6; }

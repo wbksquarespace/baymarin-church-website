@@ -11,6 +11,58 @@
         "source": "**",
         "destination": "/index.html"
       }
+    ],
+    "redirects": [
+      {
+        "source": "/new-here",
+        "destination": "/?page=new",
+        "type": 302
+      },
+      {
+        "source": "/new-here/",
+        "destination": "/?page=new",
+        "type": 302
+      },
+      {
+        "source": "/messages",
+        "destination": "/?page=messages",
+        "type": 302
+      },
+      {
+        "source": "/messages/",
+        "destination": "/?page=messages",
+        "type": 302
+      },
+      {
+        "source": "/give",
+        "destination": "/?page=give",
+        "type": 302
+      },
+      {
+        "source": "/give/",
+        "destination": "/?page=give",
+        "type": 302
+      },
+      {
+        "source": "/prayerrequest",
+        "destination": "/?page=prayer",
+        "type": 302
+      },
+      {
+        "source": "/prayerrequest/",
+        "destination": "/?page=prayer",
+        "type": 302
+      },
+      {
+        "source": "/calendar",
+        "destination": "/?page=events",
+        "type": 302
+      },
+      {
+        "source": "/calendar/",
+        "destination": "/?page=events",
+        "type": 302
+      }
     ]
   },
   "functions": [
